@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>probe</title></head><body>
+<pre id="out"></pre>
+<script src="/正式项目/src/data.js"></script>
+<script src="/正式项目/src/match.js"></script>
+<script>
+var queries = ['校园卡', '申请', '报到', '宿舍', '图书馆', '学费', '接站', '怎么办', '交换生怎么申请', '我想问一下绿色通道', '学习便利', '心理'];
+var lines = queries.map(function (q) {
+  var r = QXMatch.match(q);
+  var extra = '';
+  if (r.type === 'unique') extra = ' -> ' + r.task.title;
+  if (r.type === 'clarify') extra = ' -> ' + r.candidates.map(function (c) { return c.task.title; }).join(' / ');
+  return q + ' : ' + r.type + extra;
+});
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</body></html>

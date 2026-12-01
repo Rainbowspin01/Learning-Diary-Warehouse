@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<title>frame</title>
+<style>
+html, body { margin: 0; padding: 0; background: #FFFFFF; }
+iframe { border: 0; display: block; }
+</style>
+</head>
+<body>
+<iframe id="f"></iframe>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var w = q.get('w') || '390';
+  var h = q.get('h') || '844';
+  var src = q.get('src') || '/正式项目/index.html';
+  var hash = q.get('hash') || '#/home';
+  var scroll = q.get('scroll');
+  var contrast = q.get('contrast');
+  var expand = q.get('expand');
+  var anchor = q.get('anchor');
+  var query = q.get('q');
+  var f = document.getElementById('f');
+  f.setAttribute('width', w);
+  f.setAttribute('height', h);
+  f.src = src + hash;
+  f.addEventListener('load', function () {
+    var d = f.contentDocument;
+    var win = f.contentWindow;
+    if (!d) return;
+    if (contrast === 'high') d.documentElement.setAttribute('data-contrast', 'high');
+    var scale = q.get('scale');
+    if (scale) d.documentElement.style.setProperty('--font-scale', scale);
+    if (query) {
+      var input = d.getElementById('query');
+      var form = d.querySelector('form.search');
+      if (input && form) {
+        input.value = query;
+        form.dispatchEvent(new win.Event('submit', { bubbles: true, cancelable: true }));
+      }
+    }
+    window.setTimeout(function () {
+      if (expand) {
+        var btn = d.querySelector('.disclosure');
+        if (btn && btn.getAttribute('aria-expanded') === 'false') btn.click();
+      }
+      window.setTimeout(function () {
+        var y = 0;
+        if (anchor) {
+          var el = d.querySelector(anchor);
+          if (el) y = el.getBoundingClientRect().top + win.scrollY - 16;
+        } else if (scroll) {
+          y = parseInt(scroll, 10) || 0;
+        }
+        try { win.scrollTo(0, y); } catch (err) {}
+        document.title = 'ready';
+      }, 350);
+    }, 250);
+  });
+})();
+</script>
+</body>
+</html>

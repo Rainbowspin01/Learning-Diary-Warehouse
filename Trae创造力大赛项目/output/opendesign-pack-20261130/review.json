@@ -1,0 +1,41 @@
+{
+  "passed": true,
+  "score": 98,
+  "dimensions": {
+    "design_token_compliance": {
+      "passed": true,
+      "score": 100,
+      "issues": []
+    },
+    "structural_integrity": {
+      "passed": true,
+      "score": 100,
+      "issues": []
+    },
+    "typographic_quality": {
+      "passed": true,
+      "score": 100,
+      "issues": []
+    },
+    "genre_fit": {
+      "passed": true,
+      "score": 100,
+      "issues": []
+    },
+    "decoration_usage": {
+      "passed": true,
+      "score": 85,
+      "issues": [
+        "[DU-07] 出现连续 2 个以上强调块（callout 或左竖线+底纹段落）相邻堆叠，请让普通叙述回正文段落、并列要点改用 <ul>/<ol> 或 <table>，相邻强调块之间须有正文或标题"
+      ]
+    },
+    "security": {
+      "passed": true,
+      "score": 100,
+      "issues": []
+    }
+  },
+  "actionable_feedback": [
+    "[DU-07] 出现连续 2 个以上强调块（callout 或左竖线+底纹段落）相邻堆叠，请让普通叙述回正文段落、并列要点改用 <ul>/<ol> 或 <table>，相邻强调块之间须有正文或标题"
+  ]
+}

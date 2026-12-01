@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>probe</title></head><body>
+<pre id="out"></pre>
+<script src="/正式项目/src/data.js"></script>
+<script src="/正式项目/src/match.js"></script>
+<script>
+var queries = ["校园卡 宿舍","报到 接站","宿舍 校园卡","材料 报到","图书馆 借阅","学习便利 申请","绿色通道 学费","辅导员 心理","报到 宿舍 校园卡","证件","入住","报到码","我宿舍的灯坏了","图书馆的书怎么借","校园卡没领到","校园卡和宿舍","报到和接站","学费交不上","自习室","无障碍"];
+var lines = queries.map(function (q) {
+  var r = QXMatch.match(q);
+  var extra = '';
+  if (r.type === 'unique') extra = ' -> ' + r.task.title;
+  if (r.type === 'clarify') extra = ' -> ' + r.candidates.map(function (c) { return c.task.title; }).join(' / ');
+  return q + ' : ' + r.type + extra;
+});
+document.getElementById('out').textContent = lines.join('\n');
+</script>
+</body></html>

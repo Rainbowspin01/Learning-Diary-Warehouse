@@ -1,0 +1,3521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="灯塔 Lighthouse —— 面向视障与低视力新生的校园事务助手原型，离线可用，示范数据。">
+<title>灯塔</title>
+<style>
+:root {
+  /* 颜色 · 语义层（暖色调）
+     色系固定：米白底 #FFFBEB / 锈棕主色 #9A3412 / 焦橙点缀 #B45309 / 正文黑 #1A1714
+     对比度约定：所有小字与次要文字一律 #57534E 或更深（在米白底上 ≥ 4.5:1）；
+     焦橙 #B45309 仅用于大号加粗标题与卡片 hover 描边。 */
+  --color-bg: #FFFBEB;
+  --color-page: #FFFBEB;
+  --color-card: #FFFFFF;
+  --color-page-text: #1A1714;
+  --color-surface: #F7EFDA;
+  --color-surface-strong: #EFE3C8;
+  --color-highlight: #F5EBD9;
+  --color-text: #1A1714;
+  --color-text-muted: #57534E;
+  --color-page-muted: #57534E;
+  --color-primary: #9A3412;
+  --color-primary-hover: #7C2A0E;
+  --color-primary-active: #64210B;
+  --color-accent: #B45309;
+  --color-on-primary: #FFFFFF;
+  --color-ai-a: #FFF8E7;
+  --color-ai-b: #FDF0DC;
+  --color-avatar-mark: #FFFFFF;
+  --color-badge-text: #9A3412;
+  --color-caption-bg: #1A1714;
+  --color-caption-text: #FFFBEB;
+  --shadow-listen: rgba(180, 83, 9, 0.28);
+  --color-danger: #A4262C;
+  --color-warning: #7A4A00;
+  --color-focus: #9A3412;
+  --color-disabled-bg: #E7E0D2;
+  --color-disabled-text: #57534E;
+  --border-subtle: #E3D9BF;
+  --border-strong: #8A7A66;
+  --color-mask: rgba(26, 23, 20, .36);
+  --color-backdrop: rgba(0, 0, 0, .5);
+
+  /* 排版 */
+  --font-body: system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --text-xs: 0.8125rem;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --tracking-label: 0.02em;
+  --line-height: 1.7;
+  --line-height-heading: 1.35;
+
+  /* 空间与形状 */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 14px;
+  --radius-pill: 999px;
+  --wrap: 720px;
+  --step-num-size: 28px;
+  --section-gap: 40px;
+  --measure: 30em;
+  --field-label-width: 5.5em;
+  --input-pad-end: calc(58px + 3em);
+  --step-min-height: 56px;
+  --touch-target: 48px;
+  --accent-width: 4px;
+  --border-width: 1px;
+  --border-width-strong: 2px;
+  --focus-ring-width: 3px;
+  --focus-ring-offset: 2px;
+  --icon-size: 44px;
+  --icon-box: 40px;
+  --chip-font: 0.8125rem;
+  --sidebar-width: 280px;
+  --swatch-cell-min: 72px;
+  --hero-height: 116px;
+  --duration-fast: 120ms;
+  --ease-standard: ease;
+
+  /* 移动端适配（≤480px 时由下方媒体查询覆写） */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --touch-target-min: 44px;
+  --input-font-mobile: max(16px, var(--text-base));
+  --sidebar-width-mobile: 82vw;
+}
+@media (min-width: 820px) {
+  :root { --section-gap: 56px; }
+}
+html[data-contrast="high"] {
+  --color-bg: #FFFFFF;
+  --color-page: #FFFFFF;
+  --color-card: #FFFFFF;
+  --color-page-text: #000000;
+  --color-page-muted: #000000;
+  --color-surface: #FFFFFF;
+  --color-surface-strong: #FFFFFF;
+  --color-highlight: #FFE9B8;
+  --color-text: #000000;
+  --color-text-muted: #000000;
+  --color-primary: #6B2E12;
+  --color-primary-hover: #52230E;
+  --color-primary-active: #52230E;
+  --color-accent: #7A3E00;
+  --color-ai-a: #FFFFFF;
+  --color-ai-b: #FFF4DC;
+  --color-badge-text: #6B2E12;
+  --color-caption-bg: #000000;
+  --color-caption-text: #FFFFFF;
+  --shadow-listen: rgba(107, 46, 18, 0.4);
+  --color-danger: #8A1C21;
+  --color-warning: #4A2C00;
+  --color-focus: #6B2E12;
+  --color-disabled-text: #000000;
+  --border-subtle: #595959;
+  --border-strong: #595959;
+}
+
+html[data-theme="dark"] {
+  /* 深色：页面为深底，卡片仅比页面稍浅一档 */
+  --color-page: #1A1A1A;
+  --color-page-text: #EFE9E1;
+  --color-page-muted: #B0A79C;
+  --color-bg: #262626;
+  --color-card: #262626;
+  --color-surface: #2E2E2E;
+  --color-surface-strong: #383838;
+  --color-highlight: #3A2E20;
+  --color-text: #EDE7DF;
+  --color-text-muted: #B3AAA0;
+  --color-primary: #D08159;
+  --color-primary-hover: #DE9070;
+  --color-primary-active: #B97049;
+  --color-accent: #E0A163;
+  --color-ai-a: #2C241B;
+  --color-ai-b: #342A1E;
+  --color-badge-text: #E0A163;
+  --color-caption-bg: #0F0D0B;
+  --color-caption-text: #F5EFE6;
+  --shadow-listen: rgba(224, 161, 99, 0.35);
+  --color-on-primary: #1A1A1A;
+  --color-danger: #E2796F;
+  --color-focus: #E09A6E;
+  --color-disabled-bg: #303030;
+  --color-disabled-text: #B3AAA0;
+  --border-subtle: #3C3C3C;
+  --border-strong: #6A6A6A;
+  --color-mask: rgba(0, 0, 0, .55);
+  --color-backdrop: rgba(0, 0, 0, .55);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--color-page);
+  color: var(--color-page-text);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 400;
+  line-height: var(--line-height);
+  overflow-wrap: break-word;
+}
+h1, h2, h3, p, dl, dd, ol, ul { margin: 0; }
+h1 { font-size: var(--text-2xl); font-weight: var(--weight-bold); line-height: var(--line-height-heading); margin-top: var(--space-6); }
+h2 { font-size: var(--text-base); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+h3 { font-size: var(--text-base); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+a { color: var(--color-primary); }
+
+:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline-offset: var(--focus-ring-offset);
+  box-shadow: 0 0 0 6px var(--color-bg);
+}
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }
+
+.wrap { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--space-5); }
+@media (max-width: 360px) { .wrap { padding: 0 var(--space-4); } }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: var(--space-4); top: 0; z-index: 10;
+  transform: translateY(-120%);
+  display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-4);
+  background: var(--color-bg); color: var(--color-primary); font-weight: var(--weight-bold);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+.skip-link:focus { transform: none; }
+
+/* 页眉与示范数据 */
+.site-header {
+  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-3);
+  min-height: var(--touch-target); padding: var(--space-4) var(--space-4) var(--space-2);
+}
+.header-actions { display: flex; flex-wrap: nowrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.header-btn {
+  min-height: var(--touch-target); padding: 0 var(--space-3);
+  color: var(--color-primary); border-color: var(--color-primary);
+  font-weight: var(--weight-bold); border-radius: var(--radius-pill);
+}
+.header-btn:hover { background: var(--color-surface); }
+.header-btn:active { background: var(--color-surface-strong); }
+.header-btn[aria-pressed="true"] { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.site-header.wrap { padding-left: var(--space-5); padding-right: var(--space-5); }
+@media (max-width: 360px) { .site-header.wrap { padding-left: var(--space-4); padding-right: var(--space-4); } }
+.brand {
+  display: inline-flex; align-items: center; gap: var(--space-2); flex: none;
+  min-height: var(--touch-target); min-width: var(--touch-target-min);
+  font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-page-text); text-decoration: none;
+}
+.brand:hover { text-decoration: underline; }
+.brand-mark { flex: none; color: var(--color-primary); }
+.settings-link {
+  display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-2);
+  font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text); text-decoration: underline;
+}
+.demo-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2);
+  margin: var(--space-2) 0 0; padding: var(--space-3) var(--space-4);
+  border-left: var(--accent-width) solid var(--border-strong); background: var(--color-surface);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-size: var(--text-sm); color: var(--color-text-muted);
+}
+.badge {
+  display: inline-block; padding: 0 var(--space-2);
+  font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); color: var(--color-primary);
+  background: var(--color-card); border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-pill);
+}
+.status:empty { display: none; }
+.status {
+  margin-top: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-danger);
+}
+main { padding-bottom: var(--space-6); }
+.lead { margin-top: var(--space-3); max-width: var(--measure); color: var(--color-page-text); }
+.body-text { line-height: 1.7; max-width: var(--measure); }
+.section { margin-top: var(--section-gap); }
+.section h2 { margin-bottom: var(--space-3); }
+.section-hint { margin-top: var(--space-2); font-size: var(--text-sm); color: var(--color-page-muted); max-width: var(--measure); }
+
+/* 按钮 */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  min-height: var(--touch-target); padding: 0 var(--space-4);
+  font: inherit; font-size: var(--text-base); font-weight: var(--weight-bold); line-height: var(--line-height-heading);
+  border: var(--border-width) solid transparent; border-radius: var(--radius-md); text-decoration: none; cursor: pointer;
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard), color var(--duration-fast) var(--ease-standard);
+}
+.btn-primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+.btn-primary:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.btn-primary:active { background: var(--color-primary-active); border-color: var(--color-primary-active); }
+.btn-secondary { background: var(--color-bg); color: var(--color-primary); border-color: var(--color-primary); }
+.btn-secondary:hover { background: var(--color-surface); }
+.btn-secondary:active { background: var(--color-surface-strong); }
+.btn-danger { background: var(--color-bg); color: var(--color-danger); border-color: var(--color-danger); }
+.btn-danger:hover { background: var(--color-surface); }
+.btn:disabled { background: var(--color-disabled-bg); color: var(--color-disabled-text); border-color: var(--color-disabled-bg); cursor: not-allowed; }
+.btn-block { width: 100%; }
+.query .btn-block { margin-top: var(--space-5); }
+.stack { display: grid; gap: var(--space-4); margin-top: var(--space-5); }
+.stack-tight { margin-top: var(--space-3); }
+
+/* 首页 */
+.query {
+  margin-top: var(--space-6); padding: var(--space-5);
+  background: var(--color-surface); border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.field-label { display: block; margin-bottom: var(--space-2); font-size: var(--text-base); font-weight: var(--weight-bold); }
+.text-input {
+  display: block; width: 100%; min-height: var(--touch-target); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--text-base); color: var(--color-text);
+  background: var(--color-bg); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md);
+}
+.input-wrap { position: relative; }
+.input-wrap .text-input { padding-right: var(--input-pad-end); }
+.text-input { transition: border-color 200ms ease-out, box-shadow 200ms ease-out; }
+.voice-btn {
+  position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  min-height: var(--touch-target); padding: 0;
+  background: none; border: 0; font: inherit; cursor: pointer;
+  transition: transform 150ms ease-out;
+}
+.voice-btn:active { transform: translateY(-50%) scale(0.92); }
+.voice-ico {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 44px; height: 44px; flex: 0 0 auto;
+  border-radius: 50%; background: var(--color-highlight); color: var(--color-primary);
+  transition: background-color 200ms ease-out, color 200ms ease-out;
+}
+.voice-label { font-size: var(--text-xs); font-weight: var(--weight-bold); color: var(--color-primary); transition: color 200ms ease-out; }
+.voice-btn:hover .voice-ico { background: var(--color-surface-strong); }
+.voice-btn[aria-pressed="true"] .voice-ico { background: var(--color-primary); color: var(--color-on-primary); }
+.voice-btn[aria-pressed="true"] .voice-label { color: var(--color-primary); }
+/* 聆听态：两圈向外扩散的声波环，错开 0.6s */
+.voice-btn[aria-pressed="true"] .voice-ico::before,
+.voice-btn[aria-pressed="true"] .voice-ico::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--color-accent); opacity: 0;
+  animation: sonar 1.8s ease-out infinite;
+}
+.voice-btn[aria-pressed="true"] .voice-ico::after { animation-delay: 0.6s; }
+@keyframes sonar {
+  0% { opacity: 0.7; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+/* 正在听：输入框描边转焦橙并带柔和外发光；识别结果淡入 */
+.input-wrap.is-listening .text-input { border-color: var(--color-accent); box-shadow: 0 0 0 3px var(--shadow-listen); }
+.text-input.is-filled { animation: fadeInText 150ms ease-out; }
+@keyframes fadeInText { from { opacity: 0.3; } to { opacity: 1; } }
+.voice-hint {
+  display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2);
+  font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-primary);
+}
+.voice-hint-dot {
+  width: 8px; height: 8px; flex: 0 0 auto; border-radius: 50%; background: var(--color-primary);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+html.reduce-motion .voice-hint-dot { animation: none; opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  .voice-hint-dot { animation: none; opacity: 0.6; }
+}
+.text-input[aria-invalid="true"] { border: var(--border-width) solid var(--color-danger); outline: var(--border-width) solid var(--color-danger); outline-offset: -4px; }
+.error-bar {
+  display: flex; gap: var(--space-2); margin-top: var(--space-3); padding: var(--space-2) var(--space-3);
+  border-left: var(--accent-width) solid var(--color-danger); background: var(--color-surface);
+  font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-danger);
+}
+.help { margin: var(--space-2) 0 var(--space-3); font-size: var(--text-sm); color: var(--color-text-muted); }
+.hint-row { margin-top: var(--space-5); font-size: var(--text-sm); color: var(--color-page-muted); }
+.group { margin-top: var(--space-7); scroll-margin-top: var(--space-4); }
+.group:first-of-type { margin-top: var(--space-6); }
+.group h2 {
+  font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: var(--line-height-heading);
+  margin-bottom: var(--space-1); color: var(--color-accent); scroll-margin-top: var(--space-4);
+}
+.group-desc { margin-bottom: var(--space-3); font-size: var(--text-sm); color: var(--color-page-muted); }
+.task-list { list-style: none; padding: 0; display: grid; gap: var(--space-3); }
+
+/* 三段式卡片：左图标 · 中标题与描述 · 右元信息与箭头 */
+.task-card {
+  position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: var(--space-3);
+  align-items: start; min-height: var(--touch-target);
+  padding: var(--space-4); padding-right: calc(var(--space-4) + 14px);
+  background: var(--color-card); color: var(--color-text); text-decoration: none;
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-lg);
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.task-card:hover { background: var(--color-card); border-color: var(--color-accent); }
+.task-card:active { background: var(--color-highlight); }
+.task-card:focus-visible { border-color: var(--color-accent); }
+
+.card-icon {
+  display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: var(--icon-box); height: var(--icon-box);
+  color: var(--color-primary); background: var(--color-surface);
+  border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-md);
+}
+.card-icon svg { display: block; }
+.task-body { display: block; min-width: 0; }
+.task-name {
+  display: block; margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold);
+  line-height: var(--line-height-heading); color: var(--color-accent); text-decoration: none;
+}
+.task-teaser { display: block; margin-top: var(--space-1); font-size: var(--text-sm); line-height: var(--line-height); color: var(--color-text-muted); }
+.task-tags { display: block; margin-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); letter-spacing: var(--tracking-label); }
+.task-foot {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3);
+}
+.task-meta {
+  margin-left: auto; font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  color: var(--color-text-muted); white-space: nowrap; font-variant-numeric: tabular-nums;
+}
+.task-chevron {
+  position: absolute; top: 50%; right: var(--space-3); transform: translateY(-50%);
+  font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-text-muted);
+}
+
+/* 状态芯片：待查看 = 白底描边；已了解 = 锈棕填充 + 白字白勾 */
+.task-status {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0 var(--space-2); min-height: calc(var(--space-5) + var(--space-1));
+  font-size: var(--chip-font); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label);
+  color: var(--color-text-muted); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+.task-status[data-seen="true"] {
+  color: var(--color-on-primary); background: var(--color-primary);
+  border-color: var(--color-primary);
+}
+.task-status-check { font-weight: var(--weight-bold); }
+.faq-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.faq { border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-md); background: var(--color-bg); }
+.faq summary { min-height: var(--touch-target); padding: var(--space-3) var(--space-4); font-weight: var(--weight-bold); cursor: pointer; }
+.faq-a { margin: 0 var(--space-4); line-height: var(--line-height); }
+.faq-link { display: inline-flex; align-items: center; min-height: var(--touch-target); margin: var(--space-2) var(--space-4) var(--space-3); color: var(--color-primary); font-weight: var(--weight-bold); }
+
+/* 我的进度 */
+.progress-card {
+  margin-top: var(--space-5); padding: var(--space-4);
+  background: var(--color-card); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-lg);
+}
+.progress-card h2 { font-size: var(--text-base); margin-bottom: var(--space-2); }
+.progress-line { font-size: var(--text-sm); color: var(--color-text-muted); }
+.progress-line strong { font-size: var(--text-lg); color: var(--color-primary); }
+.progress-bar {
+  display: block; width: 100%; height: 12px; margin-top: var(--space-2);
+  appearance: none; -webkit-appearance: none; border: 0; border-radius: var(--radius-pill);
+  background: var(--color-surface-strong); overflow: hidden;
+}
+.progress-bar::-webkit-progress-bar { background: var(--color-surface-strong); border-radius: var(--radius-pill); }
+.progress-bar::-webkit-progress-value { background: var(--color-primary); border-radius: var(--radius-pill); }
+.progress-bar::-moz-progress-bar { background: var(--color-primary); border-radius: var(--radius-pill); }
+.progress-pct { margin-top: var(--space-1); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-primary); }
+.progress-done-text { margin-top: var(--space-2); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); }
+
+/* 下一件事 */
+.next-card {
+  margin-top: var(--space-3); padding: var(--space-4);
+  background: var(--color-surface); border: var(--border-width-strong) solid var(--color-primary); border-radius: var(--radius-lg);
+}
+.next-card-label { font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); color: var(--color-primary); }
+.next-card-title { margin-top: var(--space-1); font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--line-height-heading); color: var(--color-primary); }
+.next-card-desc { margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
+.next-card-btn { margin-top: var(--space-3); }
+.next-card-all { margin-top: var(--space-1); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); }
+
+/* 一键拨打 */
+.phone-list { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.phone-item {
+  padding: var(--space-3); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md);
+}
+.phone-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.phone-name { font-size: var(--text-base); font-weight: var(--weight-bold); }
+.phone-number { font-size: var(--text-sm); color: var(--color-text-muted); font-variant-numeric: tabular-nums; }
+.phone-call {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2); width: 100%;
+  min-height: 52px; margin-top: var(--space-3); padding: 0 var(--space-4);
+  font-size: var(--text-base); font-weight: var(--weight-bold); text-decoration: none;
+  color: var(--color-on-primary); background: var(--color-primary);
+  border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-md);
+}
+.phone-call:hover { background: var(--color-primary-hover); border-color: var(--color-primary-hover); }
+.phone-call:active { background: var(--color-primary-active); }
+.urgent-tag {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 0 var(--space-2); min-height: calc(var(--space-5) + var(--space-1));
+  font-size: var(--chip-font); font-weight: var(--weight-bold);
+  color: var(--color-on-primary); background: var(--color-danger);
+  border-radius: var(--radius-pill); white-space: nowrap;
+}
+.urgent-icon { font-weight: var(--weight-bold); }
+
+/* 朗读控制 */
+.speak-rate { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.speak-rate-label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-muted); }
+.rate-btn {
+  min-height: var(--touch-target); min-width: var(--touch-target-min); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold);
+  color: var(--color-primary); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); cursor: pointer;
+}
+.rate-btn:hover { background: var(--color-surface); }
+.rate-btn[aria-pressed="true"] { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+
+/* 提问区：首页与问答页共用 */
+.ask-card {
+  margin-top: var(--space-5); padding: var(--space-4);
+  background: var(--color-surface); border: var(--border-width-strong) solid var(--color-primary);
+  border-radius: var(--radius-lg);
+}
+/* 助手身份：头像 + 名称 + AI 徽标 */
+.assistant-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.avatar { display: inline-flex; flex: 0 0 auto; }
+.avatar svg { display: block; }
+.assistant-name { font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--line-height-heading); color: var(--color-primary); }
+.ai-badge {
+  display: inline-flex; align-items: center; padding: 0 var(--space-2);
+  min-height: calc(var(--space-5) + var(--space-1));
+  font-size: var(--chip-font); font-weight: var(--weight-bold); line-height: var(--line-height-heading);
+  color: var(--color-badge-text); background: var(--color-highlight);
+  border-radius: var(--radius-pill); white-space: nowrap;
+}
+.assistant-sub { margin-top: var(--space-2); font-size: var(--text-sm); line-height: var(--line-height); color: var(--color-text-muted); }
+.ask-lead { margin-top: var(--space-3); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-text); }
+.ask-form { margin-top: var(--space-3); }
+.ask-form .btn { margin-top: var(--space-3); }
+.ask-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.ask-chip {
+  display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-semibold);
+  color: var(--color-primary); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill);
+  text-align: left; cursor: pointer;
+}
+.ask-chip:hover { background: var(--color-surface); }
+
+/* 对话记录：最新的在最上面 */
+.ask-log { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.ask-empty { font-size: var(--text-sm); color: var(--color-text-muted); }
+.qa-item { display: grid; gap: var(--space-2); }
+/* 用户提问：卡片上方独立一行，右对齐浅米底气泡 */
+.qa-ask {
+  justify-self: end; max-width: 88%;
+  margin: 0; padding: var(--space-2) var(--space-3);
+  font-size: var(--text-base); font-weight: var(--weight-bold); line-height: var(--line-height);
+  color: var(--color-text); background: var(--color-highlight);
+  border-radius: var(--radius-lg);
+}
+.qa-ask-label { font-weight: var(--weight-bold); color: var(--color-badge-text); }
+/* AI 回答卡：白卡 + 浅焦橙渐变回答区 + 左侧 3px 竖条 */
+.qa-card {
+  padding: var(--space-4); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-lg);
+}
+.qa-id { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.qa-name { font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); }
+.qa-time { font-size: var(--text-sm); color: var(--color-text-muted); }
+.qa-a {
+  margin-top: var(--space-3); padding: var(--space-3);
+  font-size: var(--text-base); line-height: var(--line-height); color: var(--color-text);
+  background: linear-gradient(135deg, var(--color-ai-a), var(--color-ai-b));
+  border-left: 3px solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
+.qa-source, .qa-read {
+  display: inline-flex; align-items: center; min-height: var(--touch-target);
+  margin-top: var(--space-2); margin-right: var(--space-2); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold);
+  color: var(--color-primary); background: var(--color-bg);
+  border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-pill);
+  text-decoration: none; cursor: pointer;
+}
+.qa-source { background: var(--color-surface); }
+.qa-source:hover, .qa-read:hover { background: var(--color-surface-strong); }
+.qa-miss-label { margin-top: var(--space-3); font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-text-muted); }
+.qa-miss { margin-top: var(--space-1); font-size: var(--text-base); line-height: var(--line-height); color: var(--color-text); }
+.qa-recs { display: grid; gap: var(--space-2); margin-top: var(--space-3); padding: 0; list-style: none; }
+.qa-rec {
+  display: block; min-height: var(--touch-target); padding: var(--space-3);
+  border-left: var(--accent-width) solid var(--color-primary);
+  border-radius: var(--radius-sm); background: var(--color-surface);
+  color: var(--color-text); text-decoration: none;
+}
+.qa-rec-name { display: block; font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); }
+.qa-rec-desc { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
+.qa-help-link { margin-top: var(--space-3); }
+
+/* 等待状态：头像 + 助手名 + 依次亮起的圆点，减少动效时静止 */
+.thinking { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }
+.thinking-text { font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); }
+.thinking-dots { display: inline-flex; gap: 4px; }
+.thinking-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--color-primary);
+  animation: breathe 1.2s ease-in-out infinite;
+}
+.thinking-dot:nth-child(2) { animation-delay: 0.2s; }
+.thinking-dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes breathe {
+  0%, 100% { opacity: 0.25; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1); }
+}
+html.reduce-motion .thinking-dot { animation: none; opacity: 0.6; }
+@media (prefers-reduced-motion: reduce) {
+  .thinking-dot { animation: none; opacity: 0.6; }
+}
+
+/* 首页主视觉 */
+.hero {
+  margin: var(--space-5) 0 0; padding: 0;
+  border: var(--border-width) solid var(--border-subtle); border-radius: var(--radius-lg);
+  background: var(--color-surface); overflow: hidden;
+}
+.hero svg { display: block; width: 100%; height: var(--hero-height); }.hero-tower { fill: var(--color-primary); }
+.hero-tower-light { fill: var(--color-card); }
+.hero-beam { fill: var(--color-accent); opacity: .28; }
+.hero-lamp { fill: var(--color-accent); }
+.hero-ground { fill: var(--color-highlight); }
+.hero-path { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 6 5; stroke-linecap: round; }
+.hero-line { fill: none; stroke: var(--color-primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* 首页目录 */
+.home-nav { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+.home-nav-label { margin-top: var(--space-7); font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+.home-entry {
+  position: relative;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: center;
+  min-height: var(--touch-target); padding: var(--space-4); padding-right: calc(var(--space-4) + 14px);
+  background: var(--color-card); color: var(--color-text); text-decoration: none;
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-lg);
+  transition: background-color var(--duration-fast) var(--ease-standard), border-color var(--duration-fast) var(--ease-standard);
+}
+.home-entry:hover { border-color: var(--color-accent); }
+.home-entry:active { background: var(--color-highlight); }
+.home-entry:focus-visible { border-color: var(--color-accent); }
+.home-entry-body { display: block; min-width: 0; }
+.home-entry-title {
+  display: block; margin: 0; font-size: var(--text-lg); font-weight: var(--weight-bold);
+  line-height: var(--line-height-heading); color: var(--color-accent);
+}
+.home-entry-desc { display: block; margin-top: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted); }
+.home-entry-meta {
+  font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  color: var(--color-text-muted); white-space: nowrap;
+}
+.home-entry-body .home-entry-meta { margin-top: var(--space-2); white-space: normal; }
+
+/* 主操作：唯一强层级入口 */
+.home-entry.is-primary {
+  border-width: var(--border-width-strong); border-color: var(--color-primary);
+  padding: var(--space-5) var(--space-5); padding-right: calc(var(--space-5) + 14px);
+  background: var(--color-surface);
+}
+.home-entry.is-primary .card-icon {
+  width: var(--icon-size); height: var(--icon-size);
+  color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary);
+}
+.home-entry.is-primary .home-entry-title { font-size: var(--text-xl); color: var(--color-primary); }
+.home-entry.is-primary:hover { border-color: var(--color-accent); }
+.home-entry.is-primary:active { background: var(--color-highlight); }
+.home-entry.is-primary .task-chevron { color: var(--color-primary); }
+
+/* 次级入口：标题降为正文色、字号与字重回落，不与主操作抢视线 */
+.home-entry.is-secondary .card-icon { color: var(--color-text-muted); background: var(--color-surface); }
+.home-entry.is-secondary .home-entry-title {
+  font-size: var(--text-base); font-weight: var(--weight-medium); color: var(--color-text);
+}
+
+/* 侧边导航 */
+.menu-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--touch-target); height: var(--touch-target); padding: 0;
+  background: var(--color-bg); color: var(--color-text);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer;
+}
+.menu-btn:hover { background: var(--color-surface); }
+.sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+  width: var(--sidebar-width); max-width: 82vw;
+  display: flex; flex-direction: column;
+  background: var(--color-bg); border-right: var(--border-width) solid var(--border-subtle);
+  padding: var(--space-5);
+  overflow-y: auto;
+  visibility: hidden;
+  transform: translateX(-100%);
+  transition: transform var(--duration-fast) var(--ease-standard), visibility 0s linear var(--duration-fast);
+}
+.sidebar-head, .sidebar-nav, .sidebar-foot { flex: 0 0 auto; }
+/* 收起时同时隐藏，避免隐藏的菜单项进入 Tab 焦点顺序 */
+.sidebar.open {
+  visibility: visible;
+  transform: translateX(0);
+  transition: transform var(--duration-fast) var(--ease-standard), visibility 0s;
+}
+/* 头部：图标 + 标题/副标题两行，返回箭头独占一列，副标题整行铺满不被切字 */
+.sidebar-head {
+  display: grid;
+  grid-template-columns: var(--icon-size) minmax(0, 1fr) auto;
+  grid-template-areas: "logo title home" "sub sub sub";
+  align-items: center; column-gap: var(--space-3); row-gap: var(--space-1);
+  margin-bottom: var(--space-5);
+}
+.sidebar-logo {
+  grid-area: logo;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--icon-size); height: var(--icon-size); flex: none;
+  color: var(--color-primary); background: var(--color-surface);
+  border: var(--border-width) solid var(--border-subtle); border-radius: 50%;
+}
+.sidebar-title { grid-area: title; min-width: 0; font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-text); }
+.sidebar-sub {
+  grid-area: sub; min-width: 0; margin-top: var(--space-2);
+  font-size: var(--text-xs); line-height: var(--line-height); color: var(--color-text-muted);
+  overflow-wrap: break-word;
+}
+.sidebar-home {
+  grid-area: home;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--touch-target); height: var(--touch-target);
+  color: var(--color-primary); border-radius: var(--radius-sm);
+}
+.sidebar-home:hover { background: var(--color-surface); }
+.sidebar-nav { display: flex; flex-direction: column; }
+.nav-item {
+  display: flex; align-items: center; justify-content: flex-start; gap: var(--space-3);
+  min-height: var(--touch-target); padding: 0 var(--space-3);
+  color: var(--color-text); text-decoration: none; font-size: var(--text-base); text-align: left;
+  border-radius: var(--radius-sm);
+}
+.nav-item + .nav-item { margin-top: var(--space-1); }
+.nav-item svg { flex: none; color: var(--color-text-muted); }
+.nav-item:hover { background: var(--color-surface); }
+.nav-item.is-active {
+  background: var(--color-surface); font-weight: var(--weight-bold); color: var(--color-primary);
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+.nav-item.is-active svg { color: var(--color-primary); }
+.nav-item.nav-aux { margin-top: var(--space-4); border-top: var(--border-width) solid var(--border-strong); padding-top: var(--space-3); }
+.sidebar-foot { margin-top: auto; padding-top: var(--space-3); border-top: var(--border-width) solid var(--border-strong); display: flex; flex-direction: column; }
+.sidebar-mask { position: fixed; inset: 0; z-index: 45; background: var(--color-mask); }
+
+/* 主题设置 */
+.faq, .query, .answer, .next, .sidebar, .safety { color: var(--color-text); }
+.swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--swatch-cell-min), 1fr));
+  gap: var(--space-4) var(--space-2);
+  margin-top: var(--space-4);
+}
+.swatch-cell {
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) 0; background: none; border: 0; cursor: pointer;
+  font: inherit; border-radius: var(--radius-md);
+}
+.swatch-dot {
+  position: relative;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--icon-size); height: var(--icon-size); border-radius: 50%;
+  border: var(--border-width-strong) solid var(--color-text-muted);
+  font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: 1;
+}
+.swatch-cell[aria-pressed="true"] .swatch-dot {
+  box-shadow: 0 0 0 2px var(--color-page), 0 0 0 4px var(--color-focus);
+}
+.swatch-name { font-size: var(--text-xs); color: var(--color-page-muted); text-align: center; }
+.swatch-cell[aria-pressed="true"] .swatch-name { color: var(--color-primary); font-weight: var(--weight-bold); }
+.site-footer {
+  margin-top: var(--section-gap); padding-top: var(--space-5);
+  border-top: var(--border-width) solid var(--border-subtle);
+  font-size: var(--text-sm); color: var(--color-page-muted);
+}
+.site-footer p + p { margin-top: var(--space-2); }
+
+/* 返回链接与元信息 */
+.back {
+  display: inline-flex; align-items: center; min-height: var(--touch-target);
+  font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary);
+}
+.meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3);
+  font-size: var(--text-sm); color: var(--color-page-muted);
+}
+
+/* 任务详情 */
+.verdict { margin-top: var(--space-5); padding-left: var(--space-4); border-left: var(--accent-width) solid var(--color-primary); }
+.verdict-label { display: block; font-size: var(--text-xs); font-weight: var(--weight-semibold); letter-spacing: var(--tracking-label); color: var(--color-page-muted); }
+.verdict-text { margin-top: var(--space-1); font-size: var(--text-xl); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+.next {
+  margin-top: var(--space-5); padding: var(--space-4);
+  background: var(--color-surface); border-left: calc(var(--accent-width) * 2) solid var(--color-primary);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.next-label { font-size: var(--text-sm); font-weight: var(--weight-bold); color: var(--color-primary); }
+.next-action { margin-top: var(--space-1); font-size: var(--text-lg); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+.next-detail { margin-top: var(--space-2); line-height: 1.7; }
+
+.steps { list-style: none; padding: 0; }
+.step {
+  display: grid; grid-template-columns: var(--step-num-size) minmax(0, 1fr) auto; column-gap: var(--space-3);
+  align-items: start; min-height: var(--step-min-height); padding: var(--space-4) 0;
+  border-bottom: var(--border-width) solid var(--border-subtle);
+}
+.step:last-child { border-bottom: 0; }
+.step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--step-num-size); height: var(--step-num-size);
+  font-size: var(--text-sm); font-weight: var(--weight-bold); line-height: var(--line-height-heading);
+  color: var(--color-text-muted); background: var(--color-surface);
+  border: var(--border-width) solid var(--border-subtle); border-radius: 50%;
+  font-variant-numeric: tabular-nums;
+}
+.step-title { display: block; font-size: var(--text-base); font-weight: var(--weight-bold); line-height: var(--line-height-heading); }
+.step-detail { display: block; margin-top: var(--space-1); line-height: var(--line-height); }
+.step-btn { min-width: 116px; }
+.step-btn .step-check { font-weight: var(--weight-bold); }
+.step-btn.btn-secondary { background: var(--color-card); color: var(--color-text); border-color: var(--border-strong); }
+.step-btn.btn-secondary:hover { background: var(--color-surface); }
+.step-btn.btn-primary { background: var(--color-primary); color: var(--color-on-primary); border-color: var(--color-primary); }
+@media (max-width: 480px) {
+  .step { grid-template-columns: var(--step-num-size) minmax(0, 1fr); }
+  .step-btn { grid-column: 2; justify-self: start; margin-top: var(--space-2); }
+}
+
+.fields { margin: 0; }
+.field-row {
+  display: grid; grid-template-columns: var(--field-label-width) minmax(0, 1fr); column-gap: var(--space-3);
+  padding: var(--space-4) 0; border-top: var(--border-width) solid var(--border-subtle);
+}
+.field-row:last-child { border-bottom: var(--border-width) solid var(--border-subtle); }
+.field-row dt { font-size: var(--text-sm); font-weight: var(--weight-medium); color: var(--color-page-muted); text-align: right; }
+.field-row dd { font-size: var(--text-base); }
+@media (max-width: 360px) {
+  .field-row { grid-template-columns: minmax(0, 1fr); }
+  .field-row dt { text-align: left; }
+}
+
+/* 位置示意图（极简，仅示意） */
+.map-figure {
+  margin: var(--space-3) 0 0; padding: var(--space-3);
+  background: var(--color-surface); border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+.map-figure svg { display: block; width: 100%; height: auto; }
+.map-block { fill: var(--color-card); stroke: var(--color-text-muted); stroke-width: 1.4; }
+.map-route { fill: none; stroke: var(--color-accent); stroke-width: 2; stroke-dasharray: 5 4; stroke-linecap: round; }
+.map-dest { fill: var(--color-primary); }
+.map-dest-ring { fill: none; stroke: var(--color-primary); stroke-width: 1.6; }
+.map-label { fill: var(--color-text-muted); font-size: 9px; }
+.map-caption { margin-top: var(--space-2); font-size: var(--text-xs); color: var(--color-text-muted); }
+
+.qq-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.qq-btn {
+  min-height: var(--touch-target); padding: 0 var(--space-3);
+  font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold);
+  color: var(--color-primary); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill);
+  cursor: pointer; white-space: nowrap;
+}
+.qq-btn:hover { background: var(--color-surface); }
+.qq-btn[aria-pressed="true"] {
+  color: var(--color-on-primary); border-color: var(--color-primary); background: var(--color-primary);
+}
+.answer {
+  margin-top: var(--space-3); padding: var(--space-4);
+  border-left: var(--accent-width) solid var(--color-primary); background: var(--color-surface);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+.answer-label { font-size: var(--text-xs); font-weight: var(--weight-bold); letter-spacing: var(--tracking-label); color: var(--color-primary); }
+.answer-text { margin-top: var(--space-2); line-height: var(--line-height); }
+
+.disclosure {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%;
+  min-height: var(--touch-target); padding: 0 var(--space-4);
+  font: inherit; font-size: var(--text-base); font-weight: var(--weight-bold); text-align: left;
+  color: var(--color-text); background: var(--color-card);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md); cursor: pointer;
+}
+.disclosure-icon { display: inline-block; transition: transform var(--duration-fast) var(--ease-standard); }
+.disclosure[aria-expanded="true"] .disclosure-icon { transform: rotate(180deg); }
+.disclosure-panel { margin: var(--space-3) 0 0 var(--space-4); padding-left: var(--space-4); border-left: var(--border-width) solid var(--border-subtle); }
+.source + .source { margin-top: var(--space-4); }
+.source-meta { font-size: var(--text-xs); letter-spacing: var(--tracking-label); color: var(--color-page-muted); font-variant-numeric: tabular-nums; }
+.source-title { margin-top: var(--space-1); font-size: var(--text-base); font-weight: var(--weight-bold); }
+.source-excerpt { margin-top: var(--space-2); line-height: var(--line-height); }
+.read-actions { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+
+/* 朗读高亮：正在朗读的句子/段落铺焦橙浅底 */
+.is-reading {
+  background: var(--color-highlight);
+  box-shadow: 0 0 0 var(--space-1) var(--color-highlight);
+  border-radius: var(--radius-sm);
+}
+
+/* 澄清页 */
+.candidates { list-style: none; padding: 0; margin-top: var(--space-5); }
+.candidate { padding: var(--space-3) var(--space-4); margin-bottom: var(--space-3); border-left: var(--accent-width) solid var(--border-subtle); }
+.candidate a { display: inline-flex; align-items: center; min-height: var(--touch-target); font-size: var(--text-base); font-weight: var(--weight-bold); color: var(--color-primary); text-decoration: underline; }
+.candidate p { line-height: var(--line-height); }
+.clarify-foot { margin-top: var(--section-gap); padding-top: var(--space-4); border-top: var(--border-width) solid var(--border-subtle); font-size: var(--text-sm); color: var(--color-page-muted); }
+
+/* 安全回退 */
+.safety {
+  margin-top: var(--section-gap); padding: var(--space-4);
+  background: var(--color-bg); border: var(--border-width-strong) solid var(--color-danger); border-radius: var(--radius-md);
+}
+.safety h2 { font-size: var(--text-lg); color: var(--color-danger); margin-bottom: var(--space-2); }
+.safety p { line-height: var(--line-height); }
+
+/* 显示设置 */
+.setting { border: 0; margin: var(--section-gap) 0 0; padding: 0; min-width: 0; }
+.setting legend { padding: 0; margin-bottom: var(--space-2); font-size: var(--text-base); font-weight: var(--weight-bold); }
+.choice {
+  display: flex; align-items: flex-start; gap: var(--space-3); min-height: var(--touch-target);
+  padding: var(--space-3) 0; border-top: var(--border-width) solid var(--border-subtle); cursor: pointer;
+}
+/* 单选框：控件本身 44×44（满足触控目标），视觉圆点仍为 24px */
+.choice input {
+  appearance: none; -webkit-appearance: none;
+  flex: none; position: relative;
+  width: var(--touch-target-min); height: var(--touch-target-min);
+  margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
+}
+.choice input::after {
+  content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 24px; height: 24px; border-radius: 50%;
+  border: var(--border-width-strong) solid var(--border-strong); background: var(--color-bg);
+}
+.choice input:checked::after { border-color: var(--color-primary); box-shadow: inset 0 0 0 5px var(--color-primary); }
+.choice input:focus-visible { outline: none; }
+.choice input:focus-visible::after { outline: var(--focus-ring-width) solid var(--color-focus); outline-offset: var(--focus-ring-offset); }
+.choice-name { display: block; font-size: var(--text-base); font-weight: var(--weight-medium); }
+.choice-hint { display: block; font-size: var(--text-sm); color: var(--color-page-muted); }
+.local-data { border-top: var(--border-width) solid var(--border-subtle); padding-top: var(--space-4); }
+
+.confirm {
+  max-width: min(90vw, var(--measure)); padding: var(--space-5);
+  color: var(--color-text); background: var(--color-bg);
+  border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-md);
+}
+.confirm::backdrop { background: var(--color-backdrop); }
+.confirm h2 { font-size: var(--text-lg); margin-bottom: var(--space-3); }
+.confirm p { line-height: var(--line-height); }
+.confirm-actions { display: grid; gap: var(--space-3); margin-top: var(--space-5); }
+
+/* 动效：仅颜色与旋转过渡；减少动效时全部关闭 */
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}
+
+/* 减少动效：取消缩放、声波环、淡入，只保留颜色即时切换 */
+html.reduce-motion .voice-btn,
+html.reduce-motion .voice-btn:active { transition: none !important; transform: translateY(-50%); }
+html.reduce-motion .voice-btn[aria-pressed="true"] .voice-ico::before,
+html.reduce-motion .voice-btn[aria-pressed="true"] .voice-ico::after { animation: none !important; opacity: 0 !important; }
+html.reduce-motion .text-input.is-filled { animation: none !important; }
+html.reduce-motion .tour-caption { transition: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .voice-btn, .voice-btn:active { transition: none !important; transform: translateY(-50%); }
+  .voice-btn[aria-pressed="true"] .voice-ico::before,
+  .voice-btn[aria-pressed="true"] .voice-ico::after { animation: none !important; opacity: 0 !important; }
+  .text-input.is-filled { animation: none !important; }
+}
+
+/* 触碰语音导览：正在朗读的元素描边 + 底部字幕条 */
+.is-tour-reading { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
+.tour-caption {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 56px; padding: var(--space-2) var(--space-4);
+  font-size: var(--text-base); font-weight: var(--weight-semibold);
+  line-height: var(--line-height-heading); text-align: center;
+  color: var(--color-caption-text); background: var(--color-caption-bg);
+  opacity: 1; transition: opacity 300ms ease-out;
+}
+.tour-caption[hidden] { display: none; }
+.tour-caption.is-fading { opacity: 0; }
+body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-bottom)); }
+/* 顶栏导览开关与停止入口 */
+.header-btn.is-on { color: var(--color-on-primary); background: var(--color-primary); border-color: var(--color-primary); }
+.header-btn.is-on:hover { background: var(--color-primary-hover); }
+.header-btn.icon-only { width: var(--touch-target); padding: 0; justify-content: center; }
+.tour-label-short { display: none; }
+
+/* ================================================================
+   移动端适配（≤480px）
+   目标：320–480px 手机屏单列纵向流式布局，无横向滚动、无内容截断。
+   原则：不改语义与配色，只调整排列方向、留白与触控尺寸。
+   ================================================================ */
+@media (max-width: 480px) {
+  /* 容器：左右留白收敛，底部预留安全区 */
+  .wrap { padding: 0 var(--space-4); }
+  .site-header.wrap { padding-left: var(--space-4); padding-right: var(--space-4); }
+  main { padding-bottom: calc(var(--space-6) + var(--safe-bottom)); }
+
+  /* 根字号微调：正文 16px 保持不变，仅压缩标题与次要间距 */
+  :root {
+    --section-gap: var(--space-6);
+    --measure: 100%;
+    --field-label-width: 100%;
+    --input-pad-end: calc(58px + 3em);
+    --swatch-cell-min: 64px;
+  }
+
+  /* 全局防溢出：长英文/长串不撑破视口 */
+  body { overflow-wrap: break-word; word-break: break-word; }
+
+  /* 页眉：手机端只占一行 —— 缩小 Logo，语音导览收成小胶囊，与汉堡按钮同行 */
+  .site-header {
+    flex-direction: row; align-items: center; flex-wrap: nowrap;
+    gap: var(--space-2); padding-top: calc(var(--space-3) + var(--safe-top));
+    padding-bottom: var(--space-2);
+  }
+  .brand { font-size: var(--text-base); flex: none; }
+  .brand-mark { width: 20px; height: 20px; }
+  .header-actions { flex: 0 0 auto; width: auto; margin-left: auto; gap: var(--space-2); }
+  .header-btn {
+    flex: 0 0 auto; min-height: var(--touch-target-min); padding: 0 var(--space-3);
+    font-size: var(--text-sm); border-radius: var(--radius-pill);
+  }
+  .menu-btn { width: var(--touch-target-min); height: var(--touch-target-min); }
+
+  /* 示范数据条：纵向排列 */
+  .demo-banner { flex-direction: column; align-items: flex-start; }
+
+  /* 搜索区：输入框与按钮单列，语音按钮不遮挡文字 */
+  .query { padding: var(--space-4); }
+  .text-input { font-size: var(--input-font-mobile); }
+  .input-wrap .text-input { padding-right: var(--input-pad-end); }
+  .voice-btn { font-size: var(--input-font-mobile); padding: 0 var(--space-3); }
+
+  /* 任务卡 / 入口卡 / FAQ：内部留白收敛 */
+  .task-card, .home-entry { padding: var(--space-3); padding-right: calc(var(--space-3) + 14px); }
+  .task-card { column-gap: var(--space-2); }
+  .card-icon { width: 36px; height: 36px; }
+  .task-chevron { right: var(--space-2); }
+  .faq summary { padding: var(--space-3); }
+  .faq-a { margin: 0 var(--space-3); }
+  .faq-link { margin-left: var(--space-3); margin-right: var(--space-3); }
+
+  /* 主视觉：控制在 100–120px，给分组与文字留空间 */
+  .hero { margin-top: var(--space-4); }
+  .hero svg { height: 100px; }
+
+  /* 步骤：三列 → 两列（按钮独占一行） */
+  .step { grid-template-columns: var(--step-num-size) minmax(0, 1fr); row-gap: var(--space-2); }
+  .step-btn { grid-column: 2; justify-self: start; margin-top: var(--space-2); min-width: 0; width: 100%; }
+
+  /* 字段行：标签与内容单列纵向流，左对齐（不再右对齐） */
+  .field-row { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-1); }
+  .field-row dt { text-align: left; }
+
+  /* 快捷问题胶囊：自动换行，不再强制竖排，文字不截断 */
+  .qq-list { flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .qq-btn { width: auto; text-align: center; white-space: nowrap; }
+
+  /* 设置项：单选行改为纵向，点击区更宽松 */
+  .choice { flex-direction: row; align-items: center; gap: var(--space-3); min-height: var(--touch-target-min); padding: var(--space-3) 0; }
+  .choice input { width: var(--touch-target-min); height: var(--touch-target-min); margin: 0; }
+
+  /* 主题色卡：4 个基调两行两列，色块缩小但仍可点 */
+  .swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3) var(--space-2); }
+  .swatch-dot { width: var(--touch-target-min); height: var(--touch-target-min); }
+
+  /* 侧边抽屉：占屏宽但留右侧余量可见，适配安全区 */
+  .sidebar {
+    width: var(--sidebar-width-mobile);
+    max-width: none;
+    padding-top: calc(var(--space-5) + var(--safe-top));
+    padding-bottom: calc(var(--space-5) + var(--safe-bottom));
+    padding-left: calc(var(--space-4) + var(--safe-left));
+    padding-right: var(--space-4);
+  }
+  .sidebar-mask { z-index: 45; }
+
+  /* 弹窗：全宽底部对齐，按钮纵排 */
+  .confirm { max-width: 100%; width: calc(100% - var(--space-6)); padding: var(--space-4); }
+  .confirm-actions { gap: var(--space-2); }
+
+  /* 跳转链接：移动端无需左偏移隐藏 */
+  .skip-link { left: var(--space-2); }
+}
+
+/* 超窄屏（≤360px）：进一步收敛留白与字号 */
+@media (max-width: 360px) {
+  .wrap { padding: 0 var(--space-3); }
+  .site-header.wrap { padding-left: var(--space-3); padding-right: var(--space-3); }
+  .task-card, .home-entry, .query { padding: var(--space-3); }
+  .task-card, .home-entry { padding-right: calc(var(--space-3) + 14px); }
+  .swatch-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .swatch-dot { width: var(--touch-target-min); height: var(--touch-target-min); }
+  .confirm { width: calc(100% - var(--space-4)); }
+}
+
+/* 触摸设备：去掉 hover 残留态（避免点完保持高亮） */
+@media (hover: none) {
+  .nav-item:hover { background: transparent; }
+  .task-card:hover, .home-entry:hover { background: var(--color-card); border-color: var(--border-strong); }
+  .btn-secondary:hover, .btn-danger:hover { background: var(--color-card); }
+  .header-btn:hover, .voice-btn:hover, .qq-btn:hover, .sidebar-home:hover { background: var(--color-card); }
+  .brand:hover { text-decoration: none; }
+}
+
+/* 移动端浏览器地址栏收起时的高度变化：避免底部元素被截断 */
+@media (max-width: 480px) {
+  .faq-list, .task-list, .home-nav, .stack { margin-bottom: 0; }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main" data-en="Skip to main content">跳到主要内容</a>
+
+<svg class="sr-only" width="0" height="0" aria-hidden="true" focusable="false"><defs>
+  <linearGradient id="lh-avatar-grad" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0%" stop-color="var(--color-accent)"/>
+    <stop offset="100%" stop-color="var(--color-primary)"/>
+  </linearGradient>
+</defs></svg>
+
+<header class="wrap site-header">
+  <a class="brand" href="#/home">
+    <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6M10 21V11l-4 3 2-7 4-2 4 2 2 7-4-3v10"/></svg>
+    <span data-en="Lighthouse">灯塔</span>
+  </a>
+  <div class="header-actions">
+    <button type="button" class="btn btn-secondary header-btn" id="tour-btn" hidden aria-pressed="false" data-en="Voice tour" data-aria-en="Touch voice tour">语音导览</button>
+    <button type="button" class="btn btn-secondary header-btn icon-only" id="tour-stop-btn" hidden aria-label="停止朗读" data-aria-en="Stop reading">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+    </button>
+    <button type="button" class="menu-btn" id="menu-btn" aria-label="打开菜单" data-aria-en="Open menu" aria-expanded="false" aria-controls="sidebar">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </div>
+</header>
+
+<aside class="sidebar" id="sidebar" aria-label="侧边导航">
+  <div class="sidebar-head">
+    <span class="sidebar-logo" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21h6M10 21V11l-4 3 2-7 4-2 4 2 2 7-4-3v10"/></svg>
+    </span>
+    <span class="sidebar-title">灯塔 Lighthouse</span>
+    <span class="sidebar-sub" data-en="New student campus guide">新生校园事务指引</span>
+    <a class="sidebar-home" href="#/home" aria-label="返回首页" data-aria-en="Back to home">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+    </a>
+  </div>
+
+  <nav class="sidebar-nav" aria-label="主导航">
+    <a class="nav-item" href="#/home" data-nav="home" data-speak="首页。我的进度、下一件事和主要入口。连点两下返回首页。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M5 9v11h14V9"/></svg>
+      <span data-en="Home">首页</span>
+    </a>
+    <a class="nav-item" href="#/tasks" data-goto-group="0" data-nav="group-0" data-speak="到校前。报到之前要办的事。连点两下查看这一阶段的任务。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="9" width="10" height="11" rx="2"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+      <span data-en="Before arrival">到校前</span>
+    </a>
+    <a class="nav-item" href="#/tasks" data-goto-group="1" data-nav="group-1" data-speak="到校当天。报到当天要办的事。连点两下查看这一阶段的任务。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16M13 12h.01"/></svg>
+      <span data-en="Arrival day">到校当天</span>
+    </a>
+    <a class="nav-item" href="#/tasks" data-goto-group="2" data-nav="group-2" data-speak="开学第一周。入学后一周内要办的事。连点两下查看这一阶段的任务。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/></svg>
+      <span data-en="First week">开学第一周</span>
+    </a>
+    <a class="nav-item" href="#/help" data-nav="group-3" data-speak="随时求助。遇到问题的说明与去向。连点两下打开。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 4l2 2M12 20l-2-2M4 12l2-2M20 12l-2-2"/></svg>
+      <span data-en="Get help">随时求助</span>
+    </a>
+    <a class="nav-item nav-aux" href="#/faq" data-nav="faq" data-speak="办事问答。可以直接提问，也能看常见问题。连点两下打开。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>
+      <span data-en="Q&amp;A">办事问答</span>
+    </a>
+  </nav>
+
+  <div class="sidebar-foot">
+    <a class="nav-item" href="#/settings" data-nav="settings" data-speak="显示设置。字号、对比度、动效、语言、行距。连点两下打开。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/></svg>
+      <span data-en="Display settings">显示设置</span>
+    </a>
+    <a class="nav-item" href="#/theme" data-nav="theme" data-speak="主题设置。浅色与深色的底色选择。连点两下打开。">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13A8 8 0 1 1 11 4a6 6 0 0 0 9 9z"/></svg>
+      <span data-en="Theme">主题设置</span>
+    </a>
+  </div>
+</aside>
+
+<div class="sidebar-mask" id="sidebar-mask" hidden></div>
+
+<div class="wrap">
+  <div class="demo-banner">
+    <span class="badge" data-en="Sample data">示范数据</span>
+    <span data-en="Fictional demo content for the Sample Campus of Lighthouse University. Not connected to any real campus system.">启明大学示范校区虚构演示内容，不对接任何真实校内系统。</span>
+  </div>
+  <p id="status" class="status" aria-live="polite"></p>
+  <main id="main" tabindex="-1"></main>
+</div>
+
+<dialog id="clear-dialog" class="confirm" aria-labelledby="clear-title">
+  <h2 id="clear-title" data-en="Clear local data">清除本机数据</h2>
+  <p data-en="Clearing cannot be undone.">清除后无法恢复。</p>
+  <div class="confirm-actions">
+    <button type="button" class="btn btn-secondary" id="keep-btn" data-en="Keep data">保留数据</button>
+    <button type="button" class="btn btn-danger" id="confirm-clear-btn" data-en="Clear local data">清除本机数据</button>
+  </div>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+
+  var OTHER_EMPTY = '当前资料没有说明';
+  var NO_MATERIALS = '无需准备材料';
+  var STORE_KEY = 'qingxing.settings.v1';
+  var DONE_KEY = 'qingxing.steps.v1';
+  var SEEN_KEY = 'qingxing.seen.v1';
+  var ASK_KEY = 'qingxing.asks.v1';
+  var SAFETY_RE = /危险|受伤|救命|紧急|骚扰|被打|报警|生病|不舒服|danger|injur|emergency|harass|assault|police|sick|unwell/i;
+  var QQ_LABELS = ['要带什么', '在哪里办', '什么时候办', '有问题找谁', '第一步是什么', '原文怎么说'];
+  var QQ_LABELS_ZH = QQ_LABELS.slice();
+  var QQ_LABELS_EN = ['What to bring', 'Where to go', 'When', 'Who to ask', 'What is the first step', 'Original wording'];
+  var DEFAULTS = { fontScale: 1, contrast: 'standard', motion: 'system', lang: 'zh', lineHeight: 'standard', themeMode: 'light', lightBase: 'cream', darkBase: 'black', rate: 1, tour: false, tourMode: 'safe', caption: true };
+
+  var LIGHT_BASES = [
+    { key: 'cream', name: '米白', page: '#FFFBEB', surface: '#F7EFDA' },
+    { key: 'butter', name: '浅黄', page: '#FBF0C0', surface: '#F3E5A6' },
+    { key: 'peach', name: '蜜桃粉', page: '#FCE7DE', surface: '#F6D6C8' },
+    { key: 'mint', name: '浅薄荷', page: '#E6F4E9', surface: '#D3EBD8' }
+  ];
+  var DARK_BASES = [
+    { key: 'black', name: '深黑', page: '#1A1A1A', card: '#262626', surface: '#2E2E2E' },
+    { key: 'gray', name: '深灰', page: '#2A2A2A', card: '#363636', surface: '#404040' },
+    { key: 'charcoal', name: '炭灰', page: '#333333', card: '#3F3F3F', surface: '#494949' },
+    { key: 'ink', name: '墨蓝', page: '#23262B', card: '#2F333A', surface: '#383D45' },
+    { key: 'coffee', name: '咖啡', page: '#241C16', card: '#33291F', surface: '#3D3126' },
+    { key: 'moss', name: '墨绿', page: '#1E241F', card: '#2A322A', surface: '#333C33' },
+    { key: 'plum', name: '深紫', page: '#241C24', card: '#332933', surface: '#3C313C' },
+    { key: 'navy', name: '藏蓝', page: '#1B1F2A', card: '#272C3A', surface: '#303645' }
+  ];
+
+  var main = document.getElementById('main');
+  var statusEl = document.getElementById('status');
+  var clearDialog = document.getElementById('clear-dialog');
+  var speechOK = ('speechSynthesis' in window) && typeof window.SpeechSynthesisUtterance !== 'undefined';
+  var SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var voiceOK = !!SpeechRec;
+
+  var memory = {};
+  function store(key, value) {
+    try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { memory[key] = value; }
+  }
+  function load(key, fallback) {
+    try {
+      var raw = localStorage.getItem(key);
+      return raw ? JSON.parse(raw) : fallback;
+    } catch (e) {
+      return key in memory ? memory[key] : fallback;
+    }
+  }
+  function forget(key) {
+    try { localStorage.removeItem(key); } catch (e) { /* 静默降级 */ }
+    delete memory[key];
+  }
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  /* 线性图标：与抽屉菜单同一套风格（24 网格、1.6 线宽、圆头） */
+  var ICONS = {
+    search: '<circle cx="11" cy="11" r="6"/><path d="M16.4 16.4 21 21"/>',
+    chat: '<path d="M4 5h16v11H9l-5 4V5z"/>',
+    phone: '<path d="M6.5 3.5h3l1.7 4.2-2.1 1.4a11 11 0 0 0 5.8 5.8l1.4-2.1 4.2 1.7v3a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z"/>',
+    sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+    flag: '<path d="M6 21V4"/><path d="M6 5h11l-2 4 2 4H6z"/>',
+    building: '<path d="M4 21V8l8-4 8 4v13"/><path d="M9.5 21v-6h5v6"/>',
+    book: '<path d="M4 5h7a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4z"/><path d="M20 5h-7a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h7z"/>',
+    idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 9.5h18"/><path d="M7 14.5h4"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/><path d="M9 12h6M9 16h4"/>',
+    clipboard: '<path d="M8 4h8a2 2 0 0 1 2 2v14H6V6a2 2 0 0 1 2-2z"/><path d="M9.5 4V3h5v1"/><path d="M9 11.5l2 2 4-4"/>',
+    wallet: '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/><path d="M16 14h2"/>',
+    mic: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/>'
+  };
+  var TASK_ICONS = {
+    'online-checkin': 'doc',
+    'pickup': 'flag',
+    'dorm': 'building',
+    'campus-card': 'idcard',
+    'library': 'book',
+    'aid': 'clipboard',
+    'fee': 'wallet',
+    'help': 'phone'
+  };
+  function icon(name) {
+    var body = ICONS[name] || ICONS.flag;
+    return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + body + '</svg>';
+  }
+  function taskIcon(id) { return icon(TASK_ICONS[id] || 'flag'); }
+
+  /* 灯塔助手头像：焦橙→锈棕渐变圆底 + 白色灯塔与光束（首页主视觉灯塔的缩小版） */
+  function avatarHtml(size) {
+    var s = size || 36;
+    return '<span class="avatar" aria-hidden="true">' +
+      '<svg viewBox="0 0 36 36" width="' + s + '" height="' + s + '" focusable="false">' +
+        '<circle cx="18" cy="18" r="18" fill="url(#lh-avatar-grad)"/>' +
+        '<path d="M18 14.6 33 9v11z" fill="var(--color-avatar-mark)" opacity="0.3"/>' +
+        '<path d="M18 14.6 3 9v11z" fill="var(--color-avatar-mark)" opacity="0.3"/>' +
+        '<path d="M15.7 15.6h4.6l1.4 10.4h-7.4z" fill="var(--color-avatar-mark)"/>' +
+        '<rect x="15.5" y="12.9" width="5" height="3.3" rx="0.7" fill="var(--color-avatar-mark)"/>' +
+        '<path d="M15.1 12.9h5.8l-2.9-3.1z" fill="var(--color-avatar-mark)"/>' +
+        '<path d="M12.4 27.2h11.2" stroke="var(--color-avatar-mark)" stroke-width="1.4" stroke-linecap="round"/>' +
+      '</svg></span>';
+  }
+  function assistantHead() {
+    return '<div class="assistant-head">' + avatarHtml(36) +
+      '<span class="assistant-name">' + esc(T('灯塔助手', 'Lighthouse Assistant')) + '</span>' +
+      '<span class="ai-badge">' + esc(T('AI 智能问答', 'AI Q&A')) + '</span></div>';
+  }
+  function voiceBtnHtml() {
+    return '<button type="button" class="voice-btn" id="voice-btn" aria-pressed="false" aria-label="语音输入" data-aria-en="Voice input"' + (voiceOK ? '' : ' hidden') + '>' +
+      '<span class="voice-ico" aria-hidden="true">' + icon('mic') + '</span>' +
+      '<span class="voice-label">' + esc(T('语音', 'Voice')) + '</span></button>';
+  }
+  function voiceHintHtml() {
+    return '<p class="voice-hint" id="voice-hint" role="status" hidden>' +
+      '<span class="voice-hint-dot" aria-hidden="true"></span>' +
+      '<span>' + esc(T('正在聆听，点一下结束', 'Listening. Select again to stop.')) + '</span></p>';
+  }
+
+  /* 数据：全部来自文档包第 3 节 */
+  var GROUPS = [
+    { name: '到校前', nameEn: 'Before arrival', desc: '出发之前要办完的两件事', descEn: 'Two things to finish before you leave', tasks: ['online-checkin', 'pickup'] },
+    { name: '到校当天', nameEn: 'Arrival day', desc: '到校后先办的两件事', descEn: 'Two things to do first after arriving', tasks: ['dorm', 'campus-card'] },
+    { name: '开学第一周', nameEn: 'First week of semester', desc: '开学头几天要办的三件事', descEn: 'Three things to do in the first few days of semester', tasks: ['library', 'aid', 'fee'] },
+    { name: '随时求助', nameEn: 'Get help anytime', desc: '拿不准的时候，先从这里找人', descEn: 'When unsure, start here to find someone to ask', tasks: ['help'] }
+  ];
+
+  var TASKS = {
+    'online-checkin': {
+      title: '线上报到',
+      category: '入学线上办理',
+      verdict: '在迎新系统确认个人信息并提交，看到“已提交”回执就算完成线上报到。',
+      steps: [
+        { title: '打开迎新系统并登录', detail: '用录取通知书上的考生号登录“启明大学迎新系统（示范入口）”，在首页选择“新生报到”。' },
+        { title: '核对个人信息', detail: '逐项核对姓名、身份证号、录取专业和联系电话。发现有错先不要提交，按页面提示提交信息更正。' },
+        { title: '提交报到申请', detail: '阅读并勾选《新生报到承诺书（示范）》，点“提交报到”。页面出现“已提交”回执即完成线上报到。' },
+        { title: '保存回执截图', detail: '把回执页面的报到编号抄下来或截图保存，之后预约接站、领取校园卡都会用到。' }
+      ],
+      materials: ['录取通知书（含考生号）', '本人身份证', '可接收短信的手机号'],
+      time: '8月25日至9月5日，每天 8:00–20:00',
+      location: '线上办理，无需到校（示范入口：迎新系统）',
+      contacts: '迎新咨询：示范角色：迎新办公室值班同学，示例分机 8001',
+      notes: '提交前先核对信息，发现有错先提交更正，再提交报到。',
+      access: '',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-OC-01',
+        title: '《启明大学示范校区 2026 级新生线上报到须知》',
+        excerpt: '新生应在 8 月 25 日至 9 月 5 日登录迎新系统完成报到，提交后以页面回执为准，无需另行电话确认。'
+      }],
+      tags: ['报到', '线上', '迎新', '新生']
+    },
+    'pickup': {
+      title: '无障碍接站',
+      verdict: '提前预约接站，出站后到集合点找志愿者，全程可以提出无障碍协助需求。',
+      diff: '接站与到校交通',
+      steps: [
+        { title: '提前预约接站', detail: '报到前在迎新系统或电话预约接站，说明到站时间、车次和是否需要轮椅或专人引导。' },
+        { title: '到集合点找志愿者', detail: '出站后按引导前往集合点，找到穿统一标识的接站志愿者。' },
+        { title: '说明无障碍需求', detail: '如需引导或协助，现场直接告诉志愿者，由志愿者带你去乘车点。' }
+      ],
+      materials: ['录取通知书', '线上报到回执（报到编号）'],
+      time: '预约后按通知时间，到站后及时联系',
+      location: '车站出站口集合点（示范）',
+      contacts: '接站志愿者（示范），出站后到集合点找',
+      notes: '如需轮椅或专人引导，预约时一并说明，便于提前安排。',
+      access: '集合点设在出站口右侧，有无障碍坡道和引导标识（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-PU-01',
+        title: '《启明大学示范校区无障碍接站指引》',
+        excerpt: '新生可提前预约接站，出站后到集合点找志愿者，全程可提出无障碍协助需求。'
+      }],
+      tags: ['接站', '接送', '无障碍', '到校交通']
+    },
+    'dorm': {
+      title: '宿舍入住与设施报修',
+      verdict: '先到宿管值班室登记入住领钥匙，房间设施有问题当场填报修单并记下受理编号。',
+      diff: '住宿与设施报修',
+      steps: [
+        { title: '到宿管值班室登记', detail: '凭录取通知书和身份证到宿舍楼宿管值班室登记，领取房间钥匙。' },
+        { title: '检查房间设施', detail: '进房后检查门窗、水电、床铺和卫生间，确认能否正常使用。' },
+        { title: '有问题当场报修', detail: '发现设施损坏当场填写报修单，记下受理编号，便于后续查询。' }
+      ],
+      materials: ['录取通知书', '本人身份证'],
+      time: '到校当天',
+      location: '宿舍楼宿管值班室（示范）',
+      contacts: '宿管值班老师（示范），宿舍楼一层值班室',
+      notes: '报修单要记下受理编号；无障碍宿舍需求需提前与宿管确认。',
+      access: '宿舍楼入口设坡道，无障碍宿舍及通道需入住时确认（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-DM-01',
+        title: '《启明大学示范校区宿舍入住与报修须知》',
+        excerpt: '入住先到宿管值班室登记领钥匙，设施问题当场填报修单并记录受理编号。'
+      }],
+      tags: ['宿舍', '入住', '报修', '设施', '无障碍']
+    },
+    'campus-card': {
+      title: '校园卡领取',
+      verdict: '带身份证到校园卡服务窗口现场制卡，领卡后先在自助机改密码再使用。',
+      steps: [
+        { title: '带证件到服务窗口', detail: '带本人身份证到校园卡服务窗口，说明领取校园卡。' },
+        { title: '现场制卡', detail: '工作人员核对信息后现场制卡，确认姓名和照片无误。' },
+        { title: '自助机改密码', detail: '领卡后先到自助服务机修改初始密码，再用于门禁和消费。' }
+      ],
+      materials: ['本人身份证'],
+      time: '到校当天工作时间',
+      location: '校园卡服务窗口（示范）',
+      contacts: '校园卡服务窗口工作人员（示范）',
+      notes: '一般需本人办理，代领按学校规定执行。',
+      access: '服务窗口位于服务大厅一层，无障碍通道可达（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-CC-01',
+        title: '《启明大学示范校区校园卡领取说明》',
+        excerpt: '带身份证到校园卡服务窗口现场制卡，领卡后先在自助机改密码再使用。'
+      }],
+      tags: ['校园卡', '制卡', '身份证']
+    },
+    'library': {
+      title: '图书馆借阅与无障碍阅读',
+      verdict: '校园卡开通借阅权限后可直接借书；需要盲文或有声书，到一层无障碍阅读区登记。',
+      diff: '图书馆与阅读',
+      steps: [
+        { title: '确认借阅权限', detail: '确认校园卡已开通借阅权限，未开通先在图书馆服务台办理。' },
+        { title: '借阅图书', detail: '选好书后到自助借还机或服务台办理借阅。' },
+        { title: '无障碍阅读登记', detail: '需要盲文或有声书，到一层无障碍阅读区登记，按指引借阅。' }
+      ],
+      materials: ['校园卡'],
+      time: '开馆时间',
+      location: '图书馆；无障碍阅读区在一层（示范）',
+      contacts: '图书馆一层无障碍阅读区工作人员（示范）',
+      notes: '盲文、有声书可能需提前登记或预约。',
+      access: '无障碍阅读区在一层，进门右转，有坡道和导盲标识（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-LB-01',
+        title: '《启明大学示范校区图书馆无障碍阅读指南》',
+        excerpt: '校园卡开通借阅权限后可直接借书，盲文或有声书到一层无障碍阅读区登记。'
+      }],
+      tags: ['图书馆', '借阅', '阅读', '无障碍', '盲文']
+    },
+    'aid': {
+      title: '学习便利申请',
+      verdict: '开学两周内向教务处提交学习便利申请，写清需要的便利方式并附证明材料。',
+      steps: [
+        { title: '准备申请材料', detail: '准备学习便利申请表和能说明需求的证明材料。' },
+        { title: '向教务处提交', detail: '开学两周内把材料交到教务处，写清需要的便利方式。' },
+        { title: '等待评估结果', detail: '按通知参加评估，结果会告知你可获得的便利支持。' }
+      ],
+      materials: ['学习便利申请表', '相关证明材料'],
+      time: '开学两周内',
+      location: '教务处（示范）',
+      contacts: '教务处老师（示范）',
+      notes: '隐私信息仅用于申请评估，不外传。',
+      access: '教务处办公区有电梯可达（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-AD-01',
+        title: '《启明大学示范校区学习便利申请说明》',
+        excerpt: '开学两周内向教务处提交学习便利申请，写清需要的便利方式并附证明材料。'
+      }],
+      tags: ['学习便利', '便利申请', '教务']
+    },
+    'fee': {
+      title: '绿色通道与学费缓缴',
+      verdict: '报到当天走绿色通道先办入学，再按回执指引提交缓缴申请，不影响注册住宿。',
+      steps: [
+        { title: '报到当天走绿色通道', detail: '到报到现场的绿色通道服务点，说明情况先办理入学手续。' },
+        { title: '按回执提交缓缴申请', detail: '按服务点给的回执指引，提交学费缓缴申请。' },
+        { title: '确认注册住宿不受影响', detail: '确认缓缴不影响注册和住宿，按学校安排后续缴费。' }
+      ],
+      materials: ['录取通知书', '困难证明（如需）'],
+      time: '报到当天',
+      location: '绿色通道服务点（示范）',
+      contacts: '绿色通道咨询老师（示范）',
+      notes: '缓缴不影响注册和住宿；具体额度以学校审核为准。',
+      access: '绿色通道服务点设在报到现场，设无障碍服务台（示范）。',
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-GC-01',
+        title: '《启明大学示范校区绿色通道与缓缴说明》',
+        excerpt: '报到当天走绿色通道先办入学，再按回执提交缓缴申请，不影响注册住宿。'
+      }],
+      tags: ['绿色通道', '学费', '缓缴']
+    },
+    'help': {
+      title: '日常求助联系方式',
+      verdict: '日常问题先找辅导员；设施问题打后勤热线；心理支持可预约咨询中心。',
+      steps: [
+        { title: '日常问题 · 找辅导员', detail: '适用选课、请假、报到疑问等日常事务。示范联系方式：辅导员值班电话（示范）。' },
+        { title: '设施问题 · 找后勤', detail: '适用宿舍水电、报修、校园设施故障。示范联系方式：后勤服务热线（示范）。' },
+        { title: '心理支持 · 约咨询中心', detail: '适用情绪压力、适应困难、想找人聊聊。示范联系方式：心理咨询中心预约（示范）。' }
+      ],
+      materials: [],
+      time: '工作时间',
+      location: '线上 / 电话（示范）',
+      contacts: '辅导员、后勤热线、心理咨询中心（均为示范）',
+      notes: '紧急情况请立刻向现场工作人员求助或联系当地紧急服务。',
+      access: '',
+      phones: [
+        { name: '保卫处值班', tel: '000-0000-0001', urgent: true },
+        { name: '辅导员值班', tel: '000-0000-0002', urgent: true },
+        { name: '后勤服务热线', tel: '000-0000-0003', urgent: false },
+        { name: '心理咨询中心预约', tel: '000-0000-0004', urgent: false }
+      ],
+      updated: '2026-11-20',
+      sources: [{
+        id: 'SRC-HP-01',
+        title: '《启明大学示范校区日常求助渠道》',
+        excerpt: '日常问题先找辅导员，设施问题打后勤热线，心理支持可预约咨询中心。'
+      }],
+      tags: ['求助', '辅导员', '后勤', '心理', '咨询']
+    }
+  };
+
+  /* 英文内容：与 TASKS 同结构，由“显示设置 > 界面语言”切换 */
+  var EN_TASKS = {
+    'online-checkin': {
+      title: 'Online check-in',
+      category: 'Online enrollment',
+      verdict: 'Confirm your personal information in the enrollment system and submit it. Online check-in is complete once you see the "Submitted" receipt.',
+      steps: [
+        { title: 'Open the enrollment system and log in', detail: 'Log in to the Lighthouse University enrollment system (demo entry) with the examinee number on your admission notice, then choose "New student check-in" on the home page.' },
+        { title: 'Check your personal information', detail: 'Check your name, ID number, admitted major, and phone number one by one. If anything is wrong, do not submit yet; follow the page prompts to submit a correction.' },
+        { title: 'Submit the check-in request', detail: 'Read and tick the "New Student Check-in Commitment (demo)", then select "Submit check-in". Check-in is complete when the page shows the "Submitted" receipt.' },
+        { title: 'Save the receipt', detail: 'Write down or take a screenshot of the check-in number on the receipt. You will need it later to book pickup and collect your campus card.' }
+      ],
+      materials: ['Admission notice (with examinee number)', 'Your ID card', 'A mobile phone number that can receive SMS'],
+      time: 'August 25 to September 5, every day 8:00–20:00',
+      location: 'Online; no need to come to campus (demo entry: enrollment system)',
+      contacts: 'Enrollment help: demo role, enrollment office duty student, sample extension 8001',
+      sources: [{
+        id: 'SRC-OC-01',
+        title: 'Lighthouse University Sample Campus 2026 New Student Online Check-in Notice',
+        excerpt: 'New students must log in to the enrollment system between August 25 and September 5 to complete check-in. After submission, the page receipt is final; no separate phone confirmation is needed.'
+      }],
+      tags: ['check-in', 'online', 'enrollment', 'new student']
+    },
+    'pickup': {
+      title: 'Accessible pickup',
+      verdict: 'Book your pickup in advance. After exiting, find a volunteer at the meeting point. You can ask for accessibility help at any point.',
+      diff: 'Pickup and arrival transport',
+      tags: ['pickup', 'transport', 'accessibility', 'arrival']
+    },
+    'dorm': {
+      title: 'Dorm check-in and facility repairs',
+      verdict: 'Go to the dormitory duty office first to register and collect your key. If a room facility is faulty, fill in a repair form on the spot and note the receipt number.',
+      diff: 'Housing and facility repairs',
+      tags: ['dorm', 'check-in', 'repair', 'facilities', 'accessibility']
+    },
+    'campus-card': {
+      title: 'Collect your campus card',
+      verdict: 'Bring your ID card to the campus card service window to have your card made on site. After collecting it, change the password at the self-service machine before using it.',
+      tags: ['campus card', 'card', 'ID card']
+    },
+    'library': {
+      title: 'Library borrowing and accessible reading',
+      verdict: 'Once your campus card has borrowing access, you can borrow books directly. For Braille or audiobooks, register at the accessible reading area on the first floor.',
+      diff: 'Library and reading',
+      tags: ['library', 'borrowing', 'reading', 'accessibility', 'braille']
+    },
+    'aid': {
+      title: 'Learning accommodation request',
+      verdict: 'Within two weeks of the semester start, submit a learning accommodation request to the Academic Affairs Office. State the accommodation you need and attach supporting documents.',
+      tags: ['accommodation', 'request', 'academic affairs']
+    },
+    'fee': {
+      title: 'Green channel and tuition deferral',
+      verdict: 'On check-in day, use the green channel to complete enrollment first, then submit a tuition deferral request as your receipt instructs. This does not affect dorm registration.',
+      tags: ['green channel', 'tuition', 'deferral']
+    },
+    'help': {
+      title: 'Daily help contacts',
+      verdict: 'For everyday questions, contact your counselor first. For facility issues, call the logistics hotline. For mental health support, book the counseling center.',
+      phones: [
+        { name: 'Security office (duty)', tel: '000-0000-0001', urgent: true },
+        { name: 'Counselor on duty', tel: '000-0000-0002', urgent: true },
+        { name: 'Logistics hotline', tel: '000-0000-0003', urgent: false },
+        { name: 'Counseling center booking', tel: '000-0000-0004', urgent: false }
+      ],
+      tags: ['help', 'counselor', 'logistics', 'mental health', 'counseling']
+    }
+  };
+
+  /* 预置常见问题 */
+  var FAQ = [
+    { q: '校园卡在哪里领？', qEn: 'Where to collect the campus card?', a: '带身份证到校园卡服务窗口现场制卡，领卡后先在自助机改密码。', aEn: 'Bring your ID card to the campus card service window to have your card made, then change the password at the self-service machine.', taskId: 'campus-card' },
+    { q: '宿舍设施坏了怎么办？', qEn: 'What if a dorm facility is broken?', a: '到宿管值班室登记，当场填报修单并记下受理编号。', aEn: 'Register at the dorm duty office, fill in a repair form on the spot, and note the receipt number.', taskId: 'dorm' },
+    { q: '线上报到要准备什么？', qEn: 'What to prepare for online check-in?', a: '录取通知书（含考生号）、本人身份证、可接收短信的手机号。', aEn: 'Admission notice (with examinee number), your ID card, and a phone number that can receive SMS.', taskId: 'online-checkin' },
+    { q: '绿色通道怎么申请？', qEn: 'How to apply for the green channel?', a: '报到当天走绿色通道先办入学，再按回执提交缓缴申请。', aEn: 'On check-in day, use the green channel to complete enrollment first, then submit a deferral request.', taskId: 'fee' },
+    { q: '图书馆能借盲文或有声书吗？', qEn: 'Can I borrow Braille or audiobooks?', a: '可以，到一层无障碍阅读区登记。', aEn: 'Yes, register at the accessible reading area on the first floor.', taskId: 'library' }
+  ];
+
+  function isEn() { return settings.lang === 'en'; }
+  function T(zh, en) { return isEn() ? en : zh; }
+  function loc(id) {
+    var base = TASKS[id];
+    return (isEn() && EN_TASKS[id]) ? Object.assign({}, base, EN_TASKS[id]) : base;
+  }
+
+  /* 运行状态 */
+  var settings = Object.assign({}, DEFAULTS, load(STORE_KEY, {}));
+  var doneMap = load(DONE_KEY, {});
+  var seenMap = load(SEEN_KEY, {});
+  var scrollGroup = null;
+  var activeGroup = 0;
+  var lastQuery = '';
+  var lastHits = [];
+  var lastFaqHits = [];
+  var lastSuggest = [];
+  var lastSafety = false;
+  var currentTask = null;
+  var currentAnswers = [];
+  var statusText = '';
+  var keepStatus = false;
+  var speaking = false;
+  var speakId = 0;
+  var speakRate = parseFloat(settings.rate) || 1;
+  var speakPaused = false;
+
+  function findBase(arr, key) {
+    for (var i = 0; i < arr.length; i++) if (arr[i].key === key) return arr[i];
+    return arr[0];
+  }
+  function effectiveTheme() {
+    if (settings.themeMode === 'system') {
+      return (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    }
+    return settings.themeMode;
+  }
+  function applyTheme() {
+    var root = document.documentElement;
+    var theme = effectiveTheme();
+    root.setAttribute('data-theme', theme);
+    /* 跟随系统时固定使用默认底色：浅色米白、深色深黑 */
+    var fixed = settings.themeMode === 'system';
+    if (theme === 'dark') {
+      var d = findBase(DARK_BASES, fixed ? 'black' : settings.darkBase);
+      root.style.setProperty('--color-page', d.page);
+      root.style.setProperty('--color-bg', d.card);
+      root.style.setProperty('--color-surface', d.surface);
+      root.style.setProperty('--color-surface-strong', d.surface);
+    } else {
+      var l = findBase(LIGHT_BASES, fixed ? 'cream' : settings.lightBase);
+      root.style.setProperty('--color-page', l.page);
+      root.style.setProperty('--color-bg', l.page);
+      root.style.setProperty('--color-surface', l.surface);
+      root.style.setProperty('--color-surface-strong', l.surface);
+    }
+  }
+  function applySettings() {
+    var root = document.documentElement;
+    root.style.fontSize = Math.round(settings.fontScale * 100) + '%';
+    root.setAttribute('data-contrast', settings.contrast === 'high' ? 'high' : 'standard');
+    root.classList.toggle('reduce-motion', settings.motion === 'reduce');
+    root.style.setProperty('--line-height', settings.lineHeight === 'loose' ? '1.9' : '1.7');
+    applyTheme();
+    applyLanguage();
+  }
+
+  /* 界面语言：静态文字用 data-en / data-zh 切换；动态文字在渲染时用 T() */
+  function applyLanguage() {
+    var en = isEn();
+    var root = document.documentElement;
+    root.lang = en ? 'en' : 'zh-CN';
+    document.title = en ? 'Lighthouse' : '灯塔';
+    OTHER_EMPTY = en ? 'No details provided for this item' : '当前资料没有说明';
+    NO_MATERIALS = en ? 'No materials needed' : '无需准备材料';
+    QQ_LABELS = en ? QQ_LABELS_EN : QQ_LABELS_ZH;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-en]'), function (el) {
+      if (!el.hasAttribute('data-zh')) el.setAttribute('data-zh', el.textContent);
+      el.textContent = en ? el.getAttribute('data-en') : el.getAttribute('data-zh');
+    });
+    /* 无障碍名称（aria-label）单独走一套，因为不能用 textContent 替换 */
+    Array.prototype.forEach.call(document.querySelectorAll('[data-aria-en]'), function (el) {
+      if (!el.hasAttribute('data-aria-zh')) el.setAttribute('data-aria-zh', el.getAttribute('aria-label') || '');
+      el.setAttribute('aria-label', en ? el.getAttribute('data-aria-en') : el.getAttribute('data-aria-zh'));
+    });
+    var dlg = document.getElementById('clear-dialog');
+    if (dlg) dlg.setAttribute('aria-label', en ? 'Clear local data' : '清除本机数据');
+    syncHeaderSpeech();
+  }
+
+  function isDone(id, i) {
+    var m = doneMap[id];
+    if (m && (i in m)) return !!m[i];
+    return false;
+  }
+  function setDone(id, i, v) {
+    doneMap[id] = doneMap[id] || {};
+    doneMap[id][i] = v;
+    store(DONE_KEY, doneMap);
+  }
+  function isSeen(id) { return !!seenMap[id]; }
+  function markSeen(id) { seenMap[id] = true; store(SEEN_KEY, seenMap); }
+
+  /* ---------------- 进度 ---------------- */
+  function allTaskIds() {
+    var ids = [];
+    GROUPS.forEach(function (g) {
+      g.tasks.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    });
+    return ids;
+  }
+  function taskProgress(id) {
+    var steps = (TASKS[id] && TASKS[id].steps) || [];
+    var done = 0;
+    for (var i = 0; i < steps.length; i++) if (isDone(id, i)) done++;
+    return { done: done, total: steps.length, complete: steps.length > 0 && done === steps.length };
+  }
+  function groupProgress(gi) {
+    var ids = GROUPS[gi].tasks, done = 0;
+    ids.forEach(function (id) { if (taskProgress(id).complete) done++; });
+    return { done: done, total: ids.length };
+  }
+  function overallProgress() {
+    var ids = allTaskIds(), done = 0;
+    ids.forEach(function (id) { if (taskProgress(id).complete) done++; });
+    var total = ids.length;
+    return { done: done, total: total, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+  /* 下一件事：只按前三个阶段顺序找，随时求助不进入队列 */
+  function nextTaskId() {
+    var limit = Math.min(3, GROUPS.length);
+    for (var gi = 0; gi < limit; gi++) {
+      var ids = GROUPS[gi].tasks;
+      for (var i = 0; i < ids.length; i++) if (!taskProgress(ids[i]).complete) return ids[i];
+    }
+    return '';
+  }
+
+  /* ---------------- 检索：任务库 + 问答库，含口语同义词 ---------------- */
+  var SYNONYMS = [
+    { words: ['卡丢了', '校园卡丢失', '挂失', '丢卡', '饭卡', '卡没带', '卡不见'], task: 'campus-card' },
+    { words: ['宿舍坏了', '报修', '漏水', '灯不亮', '没热水', '停电', '水管'], task: 'dorm' },
+    { words: ['没钱', '学费', '缓缴', '助学贷款', '绿色通道', '交不起', '贷款'], task: 'fee' },
+    { words: ['盲文', '有声书', '看不见', '摸读', '读书', '借书'], task: 'library' },
+    { words: ['接站', '火车站', '高铁站', '下车', '到校', '接我', '接一下'], task: 'pickup' }
+  ];
+  var STOP_CHARS = /[\s，。、？！,.?!;；:："'“”‘’()（）\-—…]/g;
+
+  function norm(s) { return String(s || '').toLowerCase(); }
+
+  function taskHaystack(id) {
+    var t = loc(id);
+    var parts = [t.title, t.verdict, t.category || '', t.location || '', t.contacts || '', (t.tags || []).join(' ')];
+    (t.steps || []).forEach(function (s) { parts.push(s.title, s.detail); });
+    (t.materials || []).forEach(function (m) { parts.push(m); });
+    return norm(parts.join(' '));
+  }
+  function faqHaystack(f) { return norm([f.q, f.a, f.qEn, f.aEn].join(' ')); }
+
+  function queryTokens(raw) {
+    var s = norm(raw).replace(STOP_CHARS, '');
+    var map = {};
+    var add = function (t) { if (t && t.length >= 2) map[t] = 1; };
+    add(s);
+    String(raw).toLowerCase().split(/\s+/).forEach(add);
+    for (var n = 2; n <= 3; n++) {
+      for (var i = 0; i + n <= s.length; i++) add(s.substr(i, n));
+    }
+    return Object.keys(map);
+  }
+  function scoreHay(hay, tokens) {
+    var score = 0;
+    tokens.forEach(function (tk) {
+      if (hay.indexOf(tk) === -1) return;
+      score += tk.length >= 3 ? 5 : 2;
+    });
+    return score;
+  }
+  function synonymBoost(id, packed) {
+    var boost = 0;
+    SYNONYMS.forEach(function (s) {
+      if (s.task !== id) return;
+      s.words.forEach(function (w) {
+        if (packed.indexOf(norm(w).replace(STOP_CHARS, '')) !== -1) boost = Math.max(boost, 18);
+      });
+    });
+    return boost;
+  }
+
+  function runSearch(raw) {
+    var q = String(raw || '').trim();
+    var tokens = queryTokens(q);
+    var packed = norm(q).replace(STOP_CHARS, '');
+    var tasks = [], faqs = [];
+
+    allTaskIds().forEach(function (id) {
+      var sc = scoreHay(taskHaystack(id), tokens) + synonymBoost(id, packed);
+      var title = norm(loc(id).title).replace(STOP_CHARS, '');
+      if (packed && title && (title.indexOf(packed) !== -1 || packed.indexOf(title) !== -1)) sc += 20;
+      if (sc > 0) tasks.push({ id: id, score: sc });
+    });
+    FAQ.forEach(function (f, i) {
+      var sc = scoreHay(faqHaystack(f), tokens);
+      var qq = norm(f.q).replace(STOP_CHARS, '');
+      if (packed && qq && (qq.indexOf(packed) !== -1 || packed.indexOf(qq) !== -1)) sc += 18;
+      if (sc > 0) faqs.push({ i: i, score: sc });
+    });
+
+    tasks.sort(function (a, b) { return b.score - a.score; });
+    faqs.sort(function (a, b) { return b.score - a.score; });
+    return { query: q, tasks: tasks, faqs: faqs };
+  }
+
+  /* 兜底推荐：取分数最高的 2–3 条；完全没有命中时给出前 3 张任务卡 */
+  function recommend(res) {
+    var out = [];
+    res.tasks.slice(0, 3).forEach(function (r) { out.push({ kind: 'task', id: r.id, score: r.score }); });
+    res.faqs.slice(0, 2).forEach(function (r) { out.push({ kind: 'faq', i: r.i, score: r.score }); });
+    out.sort(function (a, b) { return b.score - a.score; });
+    if (!out.length) {
+      allTaskIds().slice(0, 3).forEach(function (id) { out.push({ kind: 'task', id: id, score: 0 }); });
+    }
+    return out.slice(0, 3);
+  }
+
+  /* ============================================================
+     智能问答：统一提问入口（混合模式）
+     askQuestion(text, onWaiting) 是唯一的问答入口，返回 Promise，
+     解析值结构固定：{ answer: 答案文本, taskId: 来源任务卡 ID, hit: 是否命中 }
+     1) 先跑本地关键词 + 同义词匹配，命中且可信就直接返回，不碰网络；
+     2) 本地未命中才把问题与本地最接近的 2 张任务卡发给 /api/ask；
+     3) 后端命中就用它的答案，否则（含超时、断网、未部署）返回未命中，
+        由界面层继续走原有的兜底卡片。
+     onWaiting 只在真正要请求后端时回调一次，本地秒答不会闪等待动画。
+     ============================================================ */
+  var MIN_ASK_SCORE = 10;
+  var ASK_TIMEOUT = 16000;
+  var ASK_ENDPOINT = '/api/ask';
+  var askHistory = (function () {
+    var v = load(ASK_KEY, []);
+    return Object.prototype.toString.call(v) === '[object Array]' ? v : [];
+  })();
+  var pendingAsk = '';
+  var askToken = 0;
+
+  function askMiss() { return { answer: '', taskId: '', hit: false }; }
+
+  /* 本地匹配：可信时返回结果，否则返回 null，交给后端 */
+  function askLocal(q) {
+    var res = findAnswers(q);
+    var bestFaq = res.faqs[0];
+    var bestTask = res.tasks[0];
+    if (bestFaq && bestFaq.score >= MIN_ASK_SCORE && (!bestTask || bestFaq.score >= bestTask.score)) {
+      var f = FAQ[bestFaq.i];
+      return { answer: T(f.a, f.aEn), taskId: f.taskId, hit: true };
+    }
+    if (bestTask && bestTask.score >= MIN_ASK_SCORE) {
+      return { answer: loc(bestTask.id).verdict, taskId: bestTask.id, hit: true };
+    }
+    return null;
+  }
+
+  /* 办理信息全文：材料 / 地点 / 无障碍到达 / 时间 / 找谁 / 备注 */
+  function askInfoText(t) {
+    var parts = [];
+    parts.push(T('材料：', 'Materials: ') + ((t.materials && t.materials.length) ? t.materials.join('、') : NO_MATERIALS));
+    if (t.location) parts.push(T('地点：', 'Place: ') + t.location);
+    if (t.access) parts.push(T('无障碍到达：', 'Accessible route: ') + t.access);
+    if (t.time) parts.push(T('时间：', 'Time: ') + t.time);
+    if (t.contacts) parts.push(T('找谁：', 'Contact: ') + t.contacts);
+    if (t.notes) parts.push(T('备注：', 'Note: ') + t.notes);
+    return parts.join('；');
+  }
+
+  /* 交给后端的资料：本地得分最高的 2 张卡，带步骤与办理信息全文 */
+  function askContext(q) {
+    return runSearch(q).tasks.slice(0, 2).map(function (r) {
+      var t = loc(r.id);
+      return {
+        id: r.id,
+        title: t.title,
+        verdict: t.verdict,
+        steps: (t.steps || []).map(function (s, i) {
+          return T('第' + (i + 1) + '步 ', 'Step ' + (i + 1) + ' ') + s.title + '：' + s.detail;
+        }).join('；'),
+        info: askInfoText(t)
+      };
+    });
+  }
+
+  /* 调后端：任何失败都返回未命中，不抛异常 */
+  function askRemote(q, context) {
+    if (!context.length || typeof window.fetch !== 'function') return Promise.resolve(askMiss());
+    var controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
+    var timer = window.setTimeout(function () {
+      if (controller) { try { controller.abort(); } catch (e) { /* 忽略 */ } }
+    }, ASK_TIMEOUT);
+
+    return window.fetch(ASK_ENDPOINT, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ question: q, context: context }),
+      signal: controller ? controller.signal : undefined
+    }).then(function (resp) {
+      if (!resp || !resp.ok) return askMiss();
+      return resp.json();
+    }).then(function (data) {
+      if (!data || data.hit !== true) return askMiss();
+      var answer = typeof data.answer === 'string' ? data.answer.trim() : '';
+      if (!answer) return askMiss();
+      var id = typeof data.sourceTaskId === 'string' ? data.sourceTaskId : '';
+      return { answer: answer, taskId: TASKS[id] ? id : '', hit: true };
+    }).catch(function () {
+      return askMiss();
+    }).then(function (r) {
+      window.clearTimeout(timer);
+      return r;
+    });
+  }
+
+  function askQuestion(text, onWaiting) {
+    var q = String(text || '').trim();
+    if (!q) return Promise.resolve(askMiss());
+
+    var local = askLocal(q);
+    if (local) return Promise.resolve(local);
+
+    var context = askContext(q);
+    if (context.length && typeof onWaiting === 'function') onWaiting();
+
+    return askRemote(q, context);
+  }
+
+  /* 未命中时的最接近任务卡（只服务于兜底样式，不参与答案判定） */
+  function suggestTasks(raw, n) {
+    var res = runSearch(raw);
+    var out = [];
+    res.tasks.slice(0, n).forEach(function (r) { out.push(r.id); });
+    allTaskIds().forEach(function (id) {
+      if (out.length < n && out.indexOf(id) === -1) out.push(id);
+    });
+    return out;
+  }
+
+  function askAndGo(text) {
+    var q = String(text || '').trim();
+    if (!q) return;
+    go('#/faq/' + encodeURIComponent(q));
+  }
+
+  function askCard(e, i) {
+    var ask = '<p class="qa-ask"><span class="qa-ask-label">' + esc(T('我问：', 'Me: ')) + '</span>' + esc(e.q) + '</p>';
+    if (e.pending) {
+      return '<div class="qa-item">' + ask +
+        '<p class="thinking">' + avatarHtml(28) +
+          '<span class="thinking-text">' + esc(T('灯塔助手正在查找…', 'Lighthouse Assistant is searching…')) + '</span>' +
+          '<span class="thinking-dots" aria-hidden="true">' +
+            '<span class="thinking-dot"></span><span class="thinking-dot"></span><span class="thinking-dot"></span>' +
+          '</span></p></div>';
+    }
+    var idBar = '<div class="qa-id">' + avatarHtml(28) +
+      '<span class="qa-name">' + esc(T('灯塔助手', 'Lighthouse Assistant')) + '</span>' +
+      '<span class="qa-time">' + esc(T('· 刚刚', '· just now')) + '</span>' +
+      '<span class="ai-badge">' + esc(T('AI 智能问答', 'AI Q&A')) + '</span></div>';
+    if (e.hit) {
+      var t = TASKS[e.taskId] ? loc(e.taskId) : null;
+      return '<div class="qa-item">' + ask +
+        '<article class="qa-card" data-speak="' + esc(T('灯塔助手的回答。你问：' + e.q + '。回答：' + e.answer,
+          'Lighthouse Assistant answer. You asked: ' + e.q + '. Answer: ' + e.answer)) + '">' + idBar +
+        '<p class="qa-a" data-say-body="' + i + '">' + esc(e.answer) + '</p>' +
+        (t ? '<a class="qa-source" href="#/task/' + e.taskId + '">' +
+          esc(T('详见：', 'See: ') + t.title + T('任务卡 ›', ' task card ›')) + '</a>' : '') +
+        '<button type="button" class="qa-read" data-say="' + i + '">' + esc(T('朗读这条', 'Read this one')) + '</button>' +
+        '</article></div>';
+    }
+    var recs = suggestTasks(e.q, 2).map(function (id) {
+      var rt = loc(id);
+      return '<li><a class="qa-rec" href="#/task/' + id + '">' +
+        '<span class="qa-rec-name">' + esc(rt.title) + '</span>' +
+        '<span class="qa-rec-desc">' + esc(rt.verdict) + '</span></a></li>';
+    }).join('');
+    return '<div class="qa-item">' + ask +
+      '<article class="qa-card" data-speak="' + esc(T('没有找到完全对应的资料。你问：' + e.q + '。下面是最接近的两张任务卡，也可以一键求助。',
+        'No exact match. You asked: ' + e.q + '. The two closest task cards are below.')) + '">' + idBar +
+      '<p class="qa-miss-label">' + esc(T('资料里暂时没有这条', 'Not in the materials yet')) + '</p>' +
+      '<p class="qa-miss">' + esc(T('问答库和任务卡里都没有直接对应的内容。下面是最接近的两张卡，也可以直接找学校问。',
+        'Neither the Q&A nor the task cards cover this directly. The two closest cards are below, or you can contact the school.')) + '</p>' +
+      '<ul class="qa-recs">' + recs + '</ul>' +
+      '<a class="btn btn-secondary btn-block qa-help-link" href="#/task/help">' + esc(T('一键求助', 'Get help now')) + '</a>' +
+      '</article></div>';
+  }
+
+  function renderAskLog() {
+    var box = document.getElementById('ask-log');
+    if (!box) return;
+    var html = pendingAsk ? askCard({ q: pendingAsk, pending: true }, -1) : '';
+    html += askHistory.map(function (e, i) { return askCard(e, i); }).join('');
+    if (!html) {
+      html = '<p class="ask-empty">' + esc(T('还没有提问。上面输入一句，或在下面点一个常见问题。',
+        'No questions yet. Type one above, or pick a common question below.')) + '</p>';
+    }
+    box.innerHTML = html;
+  }
+
+  function submitAsk(text) {
+    var q = String(text || '').trim();
+    if (!q) return;
+    stopSpeech();
+    var token = ++askToken;
+
+    /* 只有本地没命中、真的要问后端时才挂等待态；本地秒答不闪动画 */
+    function showWaiting() {
+      if (token !== askToken) return;
+      pendingAsk = q;
+      renderAskLog();
+      setStatus(T('正在查找…', 'Searching…'));
+      var box = document.getElementById('ask-log');
+      if (box && box.firstElementChild && box.firstElementChild.scrollIntoView) {
+        try { box.firstElementChild.scrollIntoView({ block: 'nearest' }); } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    function settle(r) {
+      if (token !== askToken) return;
+      pendingAsk = '';
+      askHistory.unshift({ q: q, answer: r.answer, taskId: r.taskId, hit: r.hit });
+      if (askHistory.length > 30) askHistory = askHistory.slice(0, 30);
+      store(ASK_KEY, askHistory);
+      renderAskLog();
+      var inp = document.getElementById('fq') || document.getElementById('hq');
+      if (inp) { inp.value = ''; inp.focus(); }
+      var live = document.getElementById('ask-live');
+      if (live) {
+        live.textContent = r.hit
+          ? T('找到回答：', 'Answer: ') + r.answer
+          : T('没有找到直接对应的内容，已给出最接近的任务卡', 'No direct match. Closest task cards shown.');
+      }
+      setStatus(r.hit ? T('已给出回答', 'Answer ready')
+        : T('没有直接匹配，已给出最接近的任务卡', 'No direct match. Closest task cards shown.'));
+    }
+
+    function fail() {
+      if (token === askToken) settle(askMiss());
+    }
+
+    askQuestion(q, showWaiting).then(settle).catch(fail);
+  }
+
+  /* 单条朗读：只读这一条回答，并给该段铺高亮 */
+  function readAnswer(i) {
+    var e = askHistory[i];
+    if (!e || !speechOK) return;
+    var node = main.querySelector('[data-say-body="' + i + '"]');
+    stopSpeech();
+    if (!node) { speak(e.answer); return; }
+    speaking = true;
+    syncSpeech();
+    speakQueue([{ el: node, text: e.answer }], 0);
+  }
+
+  function askFormHtml(kind) {
+    var isHome = kind === 'home';
+    var inputId = isHome ? 'hq' : 'fq';
+    var formId = isHome ? 'home-ask-form' : 'faq-form';
+    return '<form class="ask-form" id="' + formId + '" role="search" data-speak="' +
+      esc(T('提问输入区。输入你的问题，可以语音输入，然后点问一下。',
+        'Question box. Type your question, use voice input, then choose Ask.')) + '">' +
+      '<label class="sr-only" for="' + inputId + '">' + esc(T('输入你的问题', 'Type your question')) + '</label>' +
+      '<div class="input-wrap">' +
+        '<input class="text-input" id="' + inputId + '" name="' + inputId + '" type="text" maxlength="200" autocomplete="off" ' +
+          'placeholder="' + esc(isHome ? T('例如：校园卡在哪领？', 'For example: where do I collect my campus card?') : T('例如：宿舍设施坏了找谁', 'For example: who do I tell about a broken dorm facility?')) + '" ' +
+          'aria-invalid="false" aria-describedby="' + inputId + '-help">' +
+        voiceBtnHtml() +
+      '</div>' +
+      voiceHintHtml() +
+      '<p class="error-bar" id="' + inputId + '-error" hidden><span aria-hidden="true">⚠</span><span>' + esc(T('请先输入你的问题', 'Please enter your question first')) + '</span></p>' +
+      '<p class="help" id="' + inputId + '-help">' + esc(T('用一句话说清要办的事，最多 200 字。', 'One sentence, up to 200 characters.')) + '</p>' +
+      '<button type="submit" class="btn btn-primary btn-block">' + esc(T('问一下', 'Ask')) + '</button>' +
+      '</form>';
+  }
+
+  /* 朗读 */
+  function syncSpeech() {
+    var r = document.getElementById('read-btn');
+    var s = document.getElementById('stop-btn');
+    var p = document.getElementById('pause-btn');
+    if (r) r.textContent = speaking ? T('正在朗读…', 'Reading…') : T('朗读本页要点', 'Read key points of this page');
+    if (s) s.disabled = !speaking;
+    if (p) {
+      p.disabled = !speaking;
+      p.textContent = speakPaused ? T('继续朗读', 'Resume') : T('暂停朗读', 'Pause');
+      p.setAttribute('aria-pressed', String(speakPaused));
+    }
+    syncHeaderSpeech();
+  }
+  function togglePause() {
+    if (!speechOK || !speaking) return;
+    try {
+      if (speakPaused) { window.speechSynthesis.resume(); speakPaused = false; }
+      else { window.speechSynthesis.pause(); speakPaused = true; }
+    } catch (e) { return; }
+    syncSpeech();
+    setStatus(speakPaused ? T('朗读已暂停', 'Reading paused') : T('继续朗读', 'Reading resumed'));
+  }
+  function setRate(v) {
+    speakRate = v;
+    settings.rate = v;
+    store(STORE_KEY, settings);
+    Array.prototype.forEach.call(main.querySelectorAll('[data-rate]'), function (b) {
+      b.setAttribute('aria-pressed', String(parseFloat(b.getAttribute('data-rate')) === v));
+    });
+    setStatus(T('语速已切换', 'Speech speed changed') + '：' + rateName(v));
+  }
+  function rateName(v) {
+    if (v < 1) return T('慢', 'Slow');
+    if (v > 1) return T('快', 'Fast');
+    return T('正常', 'Normal');
+  }
+  var tourBtn = document.getElementById('tour-btn');
+  var tourStopBtn = document.getElementById('tour-stop-btn');
+  var tourOn = false;
+  var tourEl = null;      // 已朗读、等待二次确认的元素
+  var tourElAt = 0;       // 上次朗读时间
+  var tourArmed = null;   // 允许放行的那次点击
+  var tourMoved = false;  // 本次手势是否为拖动
+  var tourStart = { x: 0, y: 0 };
+  var captionTimer = 0;
+
+  function syncTour() {
+    if (tourBtn) {
+      tourBtn.classList.toggle('is-on', tourOn);
+      tourBtn.setAttribute('aria-pressed', String(tourOn));
+      tourBtn.textContent = tourOn ? T('导览中', 'Tour on') : T('语音导览', 'Voice tour');
+    }
+    if (tourStopBtn) tourStopBtn.hidden = !(tourOn && speechOK);
+  }
+
+  function syncHeaderSpeech() { syncTour(); }
+  var TOUR_TEXT = '灯塔首页，这里是功能入口。页面上有我的进度、下一件事，以及查找任务卡、办事问答、求助渠道三个入口。点任意入口进入对应功能页。';
+  var TOUR_TEXT_EN = 'Lighthouse home. This page shows my progress, the next task, and three entries: Find task cards, Q&A, and Get help. Select any entry to open its page.';
+  function describeScreen() {
+    var parts = [];
+    var h = main.querySelector('h1');
+    if (h) parts.push(T('当前页面：', 'Current page: ') + h.textContent.trim() + '.');
+    var label = main.querySelector('label.field-label');
+    if (label) parts.push(label.textContent.trim() + '.');
+    var nodes = main.querySelectorAll('h2, a, button');
+    Array.prototype.forEach.call(nodes, function (n) {
+      var t = n.textContent.replace(/\s+/g, ' ').trim();
+      if (t) parts.push((n.tagName === 'H2' ? T('分组：', 'Group: ') : T('可操作：', 'Action: ')) + t + '.');
+    });
+    return parts.length ? parts.join(' ') : T('当前页面没有可识别的内容。', 'No readable content on this page.');
+  }
+  function stopSpeech() {
+    speakId++;
+    speakPaused = false;
+    if (speechOK) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+    speaking = false;
+    clearReading();
+    clearTourHighlight();
+    hideCaptionNow();
+    syncSpeech();
+  }
+  /* 导览高亮：正在朗读的元素加 3px 焦橙框 */
+  function clearTourHighlight() {
+    Array.prototype.forEach.call(document.querySelectorAll('.is-tour-reading'), function (n) {
+      n.classList.remove('is-tour-reading');
+    });
+  }
+  /* 底部字幕条 */
+  function showCaption(text) {
+    var c = document.getElementById('tour-caption');
+    if (!c || settings.caption === false) return;
+    window.clearTimeout(captionTimer);
+    c.textContent = text;
+    c.hidden = false;
+    c.classList.remove('is-fading');
+    document.body.classList.add('has-caption');
+  }
+  function hideCaptionNow() {
+    var c = document.getElementById('tour-caption');
+    window.clearTimeout(captionTimer);
+    if (!c) return;
+    c.hidden = true;
+    c.classList.remove('is-fading');
+    c.textContent = '';
+    document.body.classList.remove('has-caption');
+  }
+  /* 朗读结束后保留最后一句 3 秒再淡出 */
+  function captionLinger() {
+    var c = document.getElementById('tour-caption');
+    if (!c || c.hidden) return;
+    window.clearTimeout(captionTimer);
+    captionTimer = window.setTimeout(function () {
+      if (reduceMotion()) { hideCaptionNow(); return; }
+      c.classList.add('is-fading');
+      captionTimer = window.setTimeout(function () {
+        c.hidden = true;
+        c.classList.remove('is-fading');
+        document.body.classList.remove('has-caption');
+      }, 320);
+    }, 3000);
+  }
+  function reduceMotion() {
+    return document.documentElement.classList.contains('reduce-motion');
+  }
+  /* 朗读高亮：正在朗读的段落铺焦橙浅底 */
+  function clearReading() {
+    Array.prototype.forEach.call(main.querySelectorAll('.is-reading'), function (n) {
+      n.classList.remove('is-reading');
+    });
+  }
+  function speakQueue(list, i) {
+    if (i >= list.length) {
+      clearReading();
+      speaking = false;
+      syncSpeech();
+      return;
+    }
+    var item = list[i];
+    var id = speakId;
+    clearReading();
+    item.el.classList.add('is-reading');
+    var u = new window.SpeechSynthesisUtterance(item.text);
+    u.lang = isEn() ? 'en-US' : 'zh-CN';
+    u.rate = speakRate;
+    u.onend = u.onerror = function () {
+      if (id !== speakId) return;
+      speakQueue(list, i + 1);
+    };
+    window.speechSynthesis.speak(u);
+  }
+  function startReading() {
+    stopSpeech();
+    if (!speechOK) return;
+    var list = [];
+    Array.prototype.forEach.call(main.querySelectorAll('[data-read]'), function (n) {
+      var txt = n.textContent.replace(/\s+/g, ' ').trim();
+      if (txt) list.push({ el: n, text: txt });
+    });
+    if (!list.length) {
+      speak(currentTask ? readText(loc(currentTask)) : describeScreen());
+      return;
+    }
+    speaking = true;
+    syncSpeech();
+    speakQueue(list, 0);
+  }
+  function speak(text, el, forceCap) {
+    stopSpeech();
+    var wantCap = forceCap === true || !!el;
+    if (el) el.classList.add('is-tour-reading');
+    if (wantCap) showCaption(text);
+    if (!speechOK) { if (wantCap) captionLinger(); return; }
+    var id = speakId;
+    var u = new window.SpeechSynthesisUtterance(text);
+    u.lang = isEn() ? 'en-US' : 'zh-CN';
+    u.rate = speakRate;
+    u.onend = u.onerror = function () {
+      if (id !== speakId) return;
+      speaking = false;
+      clearTourHighlight();
+      if (wantCap) captionLinger();
+      syncSpeech();
+    };
+    speaking = true;
+    window.speechSynthesis.speak(u);
+    syncSpeech();
+  }
+
+  /* ---------------- 触碰语音导览 ---------------- */
+  /* 导览词：优先 data-speak，其次 aria-label，最后标题 + 描述拼接 */
+  function tourSpeakText(el) {
+    if (!el) return '';
+    var s = el.getAttribute ? el.getAttribute('data-speak') : '';
+    if (s) return s.trim();
+    var a = el.getAttribute ? el.getAttribute('aria-label') : '';
+    if (a) return a.trim();
+    var title = el.querySelector ? el.querySelector('.home-entry-title, .task-name, .step-title, .qa-name, h2, h3, strong') : null;
+    var desc = el.querySelector ? el.querySelector('.home-entry-desc, .task-teaser, .next-card-desc, .qa-a, .group-desc, p') : null;
+    var parts = [];
+    if (title) parts.push(title.textContent.replace(/\s+/g, ' ').trim());
+    if (desc && desc !== title) parts.push(desc.textContent.replace(/\s+/g, ' ').trim());
+    if (parts.length) return parts.join('。');
+    return el.textContent ? el.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+  }
+  function tourTarget(node) {
+    if (!node || !node.closest) return null;
+    var el = node.closest('[data-speak]');
+    if (el) return el;
+    return node.closest('a, button, [role="button"], summary, label');
+  }
+  /* 本页可导览元素，按 DOM 顺序 */
+  var tourList = [];
+  var tourIndex = -1;
+  var tourSwiped = false;
+  function tourRefreshList() {
+    if (!main) return;
+    var all = main.querySelectorAll('[data-speak]');
+    tourList = [];
+    Array.prototype.forEach.call(all, function (el) {
+      if (el.offsetParent !== null || el.getClientRects().length) tourList.push(el);
+    });
+    if (tourIndex >= tourList.length) tourIndex = tourList.length - 1;
+  }
+  /* 选中并朗读：手势与触碰共用同一套高亮和字幕 */
+  function tourSelect(el, scroll) {
+    var text = tourSpeakText(el);
+    if (!text) return;
+    tourEl = el;
+    tourElAt = Date.now();
+    tourArmed = el;
+    tourIndex = tourList.indexOf(el);
+    speak(text, el);
+    if (scroll && el.scrollIntoView) {
+      try { el.scrollIntoView({ block: 'center' }); } catch (e) { /* 忽略 */ }
+    }
+    setStatus(T('已选中，连点两下打开', 'Selected. Double tap to open'));
+  }
+  /* 右滑下一个、左滑上一个 */
+  function tourStep(dir) {
+    tourRefreshList();
+    if (!tourList.length) return;
+    var from = tourIndex;
+    if (from < 0) from = dir > 0 ? -1 : tourList.length;
+    var next = from + dir;
+    if (next < 0) {
+      speak(T('已经是第一个了', 'This is the first item.'), null, true);
+      return;
+    }
+    if (next >= tourList.length) {
+      speak(T('已经是最后一个了', 'This is the last item.'), null, true);
+      return;
+    }
+    tourIndex = next;
+    tourSelect(tourList[next], true);
+  }
+  /* 第一次只朗读；1.5 秒内对同一元素再点一下才放行执行 */
+  function tourSay(el) {
+    var text = tourSpeakText(el);
+    if (!text) return;
+    tourSelect(el, false);
+    setStatus(T('连点两下打开', 'Double tap to open'));
+  }
+  function setTour(on, silent) {
+    tourOn = !!on;
+    settings.tour = tourOn;
+    store(STORE_KEY, settings);
+    if (!tourOn) {
+      tourEl = null;
+      tourArmed = null;
+      tourIndex = -1;
+      hideCaptionNow();
+      clearTourHighlight();
+    } else {
+      tourRefreshList();
+    }
+    syncTour();
+    if (silent) return;
+    speak(tourOn
+      ? T('导览已开启。触碰任意卡片听介绍，连点两下打开。', 'Tour on. Touch any card to hear it. Double tap to open.')
+      : T('导览已关闭。', 'Tour off.'));
+  }
+  document.addEventListener('click', function (e) {
+    if (!tourOn) return;
+    if (tourSwiped) { tourSwiped = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (tourMoved) { tourMoved = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (e.detail === 0) return; /* 键盘或程序触发，保持原有行为 */
+    var el = tourTarget(e.target);
+    if (!el) return;
+    /* 快速档：单击直接朗读并执行，不拦截默认行为 */
+    if (settings.tourMode === 'fast') {
+      tourSay(el);
+      return;
+    }
+    if (tourArmed === el && Date.now() - tourElAt <= 1500) {
+      tourArmed = null;
+      tourEl = null;
+      return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    tourSay(el);
+  }, true);
+  document.addEventListener('touchstart', function (e) {
+    if (!tourOn || !e.touches.length) return;
+    tourStart.x = e.touches[0].clientX;
+    tourStart.y = e.touches[0].clientY;
+    tourMoved = false;
+    tourSwiped = false;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!tourOn || !e.touches.length) return;
+    if (Math.abs(e.touches[0].clientX - tourStart.x) >= 10 || Math.abs(e.touches[0].clientY - tourStart.y) >= 10) {
+      tourMoved = true;
+    }
+  }, { passive: true });
+  document.addEventListener('touchend', function (e) {
+    if (tourOn && e.changedTouches && e.changedTouches.length) {
+      var dx = e.changedTouches[0].clientX - tourStart.x;
+      var dy = e.changedTouches[0].clientY - tourStart.y;
+      /* 横向位移超过 60px 且明显大于纵向，才算左右滑；否则视为滚动 */
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        tourSwiped = true;
+        tourStep(dx > 0 ? 1 : -1);
+        window.setTimeout(function () { tourSwiped = false; tourMoved = false; }, 500);
+        return;
+      }
+    }
+    /* 等这次可能产生的 click 走完再复位，避免误伤下一次点击 */
+    window.setTimeout(function () { tourMoved = false; }, 400);
+  }, { passive: true });
+  function readText(t) {
+    var parts = [t.title + '。', t.verdict];
+    if (t.materials) parts.push(T('材料：', 'Materials: ') + (t.materials.length ? t.materials.join('、') : NO_MATERIALS));
+    if (t.location) parts.push(T('地点：', 'Place: ') + t.location);
+    if (t.access) parts.push(T('无障碍到达：', 'Accessible route: ') + t.access);
+    if (t.time) parts.push(T('时间：', 'Time: ') + t.time);
+    if (t.contacts) parts.push(T('找谁：', 'Contact: ') + t.contacts);
+    var steps = t.steps || [];
+    steps.forEach(function (s, i) {
+      parts.push(T('第' + (i + 1) + '步：', 'Step ' + (i + 1) + ': ') + s.title + '. ' + s.detail);
+    });
+    return parts.join(' ');
+  }
+
+  /* 语音输入（语音转文字，仅用户点击后开始） */
+  var recog = null;
+  var listening = false;
+  function syncVoiceInput() {
+    var b = document.getElementById('voice-btn');
+    if (!b) return;
+    b.setAttribute('aria-pressed', String(listening));
+    var lab = b.querySelector('.voice-label');
+    if (lab) lab.textContent = T(listening ? '聆听中' : '语音', listening ? 'Listening' : 'Voice');
+    var hint = document.getElementById('voice-hint');
+    if (hint) hint.hidden = !listening;
+    /* 输入框描边转焦橙 + 外发光，表示正在听 */
+    var wrap = b.parentNode;
+    if (wrap && wrap.classList) wrap.classList.toggle('is-listening', listening);
+  }
+  /* 轻震动：不支持的设备静默忽略 */
+  function vibrate() {
+    try {
+      if (navigator && typeof navigator.vibrate === 'function') navigator.vibrate(10);
+    } catch (e) { /* 忽略 */ }
+  }
+  /* 识别结果回填：150ms 淡入 */
+  function fadeInInput(input) {
+    if (!input || !input.classList) return;
+    input.classList.remove('is-filled');
+    void input.offsetWidth;
+    input.classList.add('is-filled');
+    window.setTimeout(function () { input.classList.remove('is-filled'); }, 220);
+  }
+  function stopVoiceInput() {
+    if (!recog) return;
+    var r = recog;
+    recog = null;
+    listening = false;
+    try { r.abort(); } catch (e) { /* 忽略 */ }
+    syncVoiceInput();
+  }
+  function voiceErrorText(code) {
+    if (code === 'not-allowed' || code === 'service-not-allowed') return T('没有麦克风权限，请在浏览器设置中允许后再试', 'Microphone permission is not granted. Allow it in browser settings and try again.');
+    if (code === 'no-speech') return T('没有听到声音，可以再点一次语音输入，或直接键入', 'No sound was heard. Select voice input again, or type your request.');
+    return T('语音输入没有完成，可以直接键入', 'Voice input did not finish. You can type your request.');
+  }
+  function startVoiceInput() {
+    if (!voiceOK) return;
+    if (listening) { if (recog) { try { recog.stop(); } catch (e) { /* 忽略 */ } } return; }
+    stopSpeech();
+    var r = new SpeechRec();
+    r.lang = isEn() ? 'en-US' : 'zh-CN';
+    r.continuous = false;
+    r.interimResults = false;
+    r.maxAlternatives = 1;
+    var got = false;
+    r.onresult = function (ev) {
+      var text = ev.results && ev.results[0] && ev.results[0][0] ? String(ev.results[0][0].transcript || '').trim() : '';
+      var input = document.getElementById('hq') || document.getElementById('fq') || document.getElementById('q');
+      if (text && input) {
+        got = true;
+        input.value = text.slice(0, 200);
+        input.setAttribute('aria-invalid', 'false');
+        input.setAttribute('aria-describedby', input.id + '-help');
+        var err = document.getElementById(input.id + '-error');
+        if (err) err.hidden = true;
+        input.focus();
+        fadeInInput(input);
+        setStatus(T('已填入识别的文字，可修改后再提问', 'Recognized text was filled in. Edit it if needed, then ask.'));
+      }
+    };
+    r.onerror = function (ev) {
+      got = true;
+      setStatus(voiceErrorText(ev && ev.error));
+    };
+    r.onend = function () {
+      if (recog !== r) return;
+      recog = null;
+      listening = false;
+      syncVoiceInput();
+      if (!got) setStatus(T('没有识别到文字，可以再试一次或直接键入', 'No text was recognized. Try again or type your request.'));
+    };
+    recog = r;
+    listening = true;
+    syncVoiceInput();
+    try {
+      r.start();
+    } catch (e) {
+      recog = null;
+      listening = false;
+      syncVoiceInput();
+      setStatus(T('语音输入暂时不可用，可以直接键入', 'Voice input is unavailable right now. You can type your request.'));
+    }
+  }
+
+  /* 视图渲染 */
+  function heroHtml() {
+    var label = T('灯塔插画：一座灯塔向两侧射出光束，塔下有一条通往前面的小路。',
+      'Lighthouse illustration: a lighthouse casting beams to both sides, with a path leading forward below.');
+    return '<div class="hero">' +
+      '<svg viewBox="0 0 320 140" preserveAspectRatio="xMidYMid meet" focusable="false" ' +
+        'role="img" aria-labelledby="hero-title">' +
+        '<title id="hero-title">' + esc(label) + '</title>' +
+        '<path class="hero-beam" d="M160 46 304 20 304 78Z"/>' +
+        '<path class="hero-beam" d="M160 46 16 20 16 78Z"/>' +
+        '<circle class="hero-sun" cx="46" cy="34" r="9"/>' +
+        '<path class="hero-tower" d="M148 62h24l7 58h-38z"/>' +
+        '<path class="hero-tower-light" d="M145.5 76h29l1.6 12h-32.2z"/>' +
+        '<path class="hero-tower-light" d="M143 101h34l1.4 11h-36.8z"/>' +
+        '<rect class="hero-lamp" x="150" y="46" width="20" height="16" rx="2"/>' +
+        '<path class="hero-tower" d="M147 46h26l-13-13z"/>' +
+        '<path class="hero-line" d="M136 62h48"/>' +
+        '<path class="hero-ground" d="M0 120h320v20H0z"/>' +
+        '<path class="hero-path" d="M161 120c30 6 74 9 140 10"/>' +
+        '<path class="hero-line" d="M128 62h-11M192 62h11"/>' +
+      '</svg></div>';
+  }
+
+  /* 地点位置示意图：方块=建筑、虚线=无障碍路线、圆点=目的地，仅作示意 */
+  function mapHtml() {
+    return '<figure class="map-figure">' +
+      '<svg viewBox="0 0 300 96" preserveAspectRatio="xMidYMid meet" focusable="false" aria-hidden="true">' +
+        '<rect class="map-block" x="14" y="16" width="66" height="44" rx="4"/>' +
+        '<rect class="map-block" x="106" y="32" width="52" height="28" rx="4"/>' +
+        '<rect class="map-block" x="184" y="12" width="74" height="48" rx="4"/>' +
+        '<path class="map-route" d="M47 60v16h192V46"/>' +
+        '<circle class="map-dest-ring" cx="239" cy="46" r="10"/>' +
+        '<circle class="map-dest" cx="239" cy="46" r="4"/>' +
+        '<text class="map-label" x="14" y="88">' + esc(T('入口', 'Entrance')) + '</text>' +
+        '<text class="map-label" x="206" y="88">' + esc(T('目的地', 'Destination')) + '</text>' +
+      '</svg>' +
+      '<p class="map-caption">' + esc(T('位置示意：虚线为无障碍路线，实心圆点为目的地。仅作示意，非真实地图。',
+        'Location sketch: the dashed line is the accessible route and the dot is the destination. Illustration only, not a real map.')) + '</p>' +
+      '</figure>';
+  }
+
+  function entryCard(href, iconName, title, desc, meta, cls, attrs, asHeading, metaInline, speak) {
+    var titleTag = asHeading ? 'h3' : 'p';
+    return '<a class="home-entry' + (cls ? ' ' + cls : '') + '" href="' + href + '"' +
+      (speak ? ' data-speak="' + esc(speak) + '"' : '') + (attrs || '') + '>' +
+      '<span class="card-icon" aria-hidden="true">' + icon(iconName) + '</span>' +
+      '<div class="home-entry-body">' +
+        '<' + titleTag + ' class="home-entry-title">' + esc(title) + '</' + titleTag + '>' +
+        '<p class="home-entry-desc">' + esc(desc) + '</p>' +
+        (metaInline && meta ? '<p class="home-entry-meta">' + esc(meta) + '</p>' : '') +
+      '</div>' +
+      (!metaInline && meta ? '<span class="home-entry-meta">' + esc(meta) + '</span>' : '') +
+      '<span class="task-chevron" aria-hidden="true">›</span></a>';
+  }
+
+  function renderHome() {
+    var taskCount = Object.keys(TASKS).length;
+
+    /* 主操作：唯一强层级入口 */
+    var primary = entryCard('#/tasks', 'search',
+      T('查找任务卡', 'Find task cards'),
+      T(taskCount + ' 件事务，分阶段一步步说清', taskCount + ' tasks, explained step by step in stages'),
+      '', 'is-primary', '', false, false,
+      T('查找任务卡。共 ' + taskCount + ' 件事务，分阶段一步步说清。连点两下打开。',
+        'Find task cards. ' + taskCount + ' tasks, explained step by step. Double tap to open.'));
+
+    /* 次级入口：只保留办事问答，其余辅助功能以侧边栏为准 */
+    var secondary = entryCard('#/faq', 'chat',
+      T('办事问答', 'Q&A'),
+      T('常见问题，直接看答案', 'Common questions with direct answers'),
+      '', 'is-secondary', '', false, false,
+      T('办事问答。常见问题直接看答案，也可以直接提问。连点两下打开。',
+        'Q and A. Common questions with direct answers. Double tap to open.'));
+
+    /* 流程分组：保留 4 个阶段，件数显示为「已完成 X / 共 Y 件」 */
+    var stageIcons = ['flag', 'building', 'book', 'phone'];
+    var stages = GROUPS.map(function (g, i) {
+      var gp = groupProgress(i);
+      return entryCard('#/tasks', stageIcons[i], T(g.name, g.nameEn), T(g.desc, g.descEn),
+        T('已完成 ' + gp.done + ' / 共 ' + gp.total + ' 件', gp.done + ' of ' + gp.total + ' done'),
+        '', ' data-goto-group="' + i + '"', true, true,
+        T(g.name + '。' + g.desc + '。共 ' + gp.total + ' 件，已完成 ' + gp.done + ' 件。连点两下查看这一阶段的任务。',
+          g.nameEn + '. ' + g.descEn + '. ' + gp.done + ' of ' + gp.total + ' done. Double tap to open this stage.'));
+    }).join('');
+
+    /* 我的进度 */
+    var op = overallProgress();
+    var progressHtml = '<section class="progress-card" aria-labelledby="progress-h" data-speak="' +
+      esc(T('我的进度。共 ' + op.total + ' 件，已完成 ' + op.done + ' 件，完成度 ' + op.pct + '%。',
+        'My progress. ' + op.done + ' of ' + op.total + ' done, ' + op.pct + ' percent.')) + '">' +
+      '<h2 id="progress-h">' + esc(T('我的进度', 'My progress')) + '</h2>' +
+      '<p class="progress-line">' + esc(T('已完成 ', 'Completed ')) +
+        '<strong>' + op.done + '</strong> / ' + op.total + esc(T(' 件', ' tasks')) + '</p>' +
+      '<progress class="progress-bar" max="' + Math.max(1, op.total) + '" value="' + op.done + '" aria-describedby="progress-pct"></progress>' +
+      '<p class="progress-pct" id="progress-pct">' + op.pct + '%</p>' +
+      (op.total && op.done === op.total
+        ? '<p class="progress-done-text">' + esc(T('入学手续都办完啦，安心开学', 'All enrollment steps are done. Enjoy the start of term.')) + '</p>'
+        : '') +
+      '</section>';
+
+    /* 下一件事 */
+    var nextId = nextTaskId();
+    var nextCard;
+    if (nextId) {
+      var nt = loc(nextId);
+      nextCard = '<section class="next-card" aria-labelledby="next-h" data-speak="' +
+        esc(T('下一件事。' + nt.title + '。' + nt.verdict + '。连点两下开始办理。',
+          'Next up. ' + nt.title + '. ' + nt.verdict + '. Double tap to start.')) + '">' +
+        '<p class="next-card-label" id="next-h">' + esc(T('下一件事', 'Next up')) + '</p>' +
+        '<p class="next-card-title">' + esc(nt.title) + '</p>' +
+        '<p class="next-card-desc">' + esc(nt.verdict) + '</p>' +
+        '<a class="btn btn-primary btn-block next-card-btn" href="#/task/' + nextId + '">' +
+          esc(T('去办理 ›', 'Go ›')) + '</a></section>';
+    } else {
+      nextCard = '<section class="next-card" aria-labelledby="next-h" data-speak="' +
+        esc(T('下一件事。入学手续都办完了，暂时没有待办。', 'Next up. All enrollment steps are done.')) + '">' +
+        '<p class="next-card-label" id="next-h">' + esc(T('下一件事', 'Next up')) + '</p>' +
+        '<p class="next-card-all">' + esc(T('入学手续都办完啦，安心开学', 'All enrollment steps are done. Enjoy the start of term.')) + '</p></section>';
+    }
+
+    /* 求助渠道：直达日常求助任务卡，可直接拨打 */
+    var helpCard = entryCard('#/task/help', 'phone',
+      T('求助渠道', 'Get help'),
+      T('辅导员 · 保卫处 · 后勤 · 心理支持', 'Counselor · Security · Logistics · Mental health'),
+      T('可一键拨打', 'Tap to call'), 'is-secondary', '', false, false,
+      T('求助渠道。辅导员、保卫处、后勤、心理支持的联系方式，可一键拨打。连点两下打开。',
+        'Get help. Contacts for counselor, security, logistics and mental health. Double tap to open.'));
+
+    /* 有事直接问我：落在主视觉下方、进度卡上方 */
+    var quick = [
+      T('校园卡丢了怎么办', 'I lost my campus card'),
+      T('宿舍设施坏了找谁', 'Who handles a broken dorm facility'),
+      T('图书馆有盲文书吗', 'Does the library have braille books')
+    ];
+    var askHtml = '<section class="ask-card" aria-labelledby="ask-name" data-speak="' +
+      esc(T('有事直接问我。灯塔助手可以回答办事问题，输入一句或点快捷问题即可。',
+        'Just ask me. The Lighthouse Assistant answers campus affairs questions.')) + '">' +
+      '<div id="ask-name">' + assistantHead() + '</div>' +
+      '<p class="assistant-sub">' + esc(T('我是灯塔助手，办事问题可以直接问我', 'I am the Lighthouse Assistant. Just ask me about campus affairs.')) + '</p>' +
+      '<p class="ask-lead">' + esc(T('有事直接问我', 'Just ask me')) + '</p>' +
+      askFormHtml('home') +
+      '<div class="ask-chips" role="group" aria-label="' + esc(T('快捷问题', 'Quick questions')) + '">' +
+        quick.map(function (q) {
+          return '<button type="button" class="ask-chip" data-ask="' + esc(q) + '" data-speak="' +
+            esc(T('快捷问题：' + q + '。连点两下直接提问。', 'Quick question: ' + q + '. Double tap to ask.')) + '">' + esc(q) + '</button>';
+        }).join('') +
+      '</div></section>';
+
+    return '' +
+      '<h1 tabindex="-1">' + esc(T('灯塔', 'Lighthouse')) + '</h1>' +
+      '<p class="lead">' + esc(T('面向视障与低视力新生的校园事务助手，把校园通知变成听得懂、办得完的任务。', 'A campus affairs assistant for blind and low-vision new students.')) + '</p>' +
+      heroHtml() +
+      askHtml +
+      progressHtml +
+      nextCard +
+      '<nav class="home-nav" aria-label="' + esc(T('主要功能入口', 'Main actions')) + '">' +
+        primary + secondary + helpCard +
+      '</nav>' +
+      '<h2 class="home-nav-label">' + esc(T('按阶段直接进入', 'Jump in by stage')) + '</h2>' +
+      '<nav class="home-nav" aria-label="' + esc(T('阶段入口', 'Stage entries')) + '">' + stages + '</nav>' +
+      '<footer class="site-footer">' +
+        '<p>' + esc(T('离线可用 · 示范数据 · 启明大学示范校区', 'Works offline · Sample data · Lighthouse University Sample Campus')) + '</p>' +
+      '</footer>';
+  }
+
+  function renderTasks() {
+    var groups = GROUPS.map(function (g, gi) {
+      var items = g.tasks.map(function (id) {
+        var t = loc(id);
+        var seen = isSeen(id);
+        var tags = (t.tags || []).join(' · ');
+        var total = (t.steps || []).length;
+        return '<li><a class="task-card" href="#/task/' + id + '" data-speak="' +
+          esc(T(t.title + '。' + T(g.name, g.nameEn) + '办，共 ' + total + ' 步。连点两下查看详情。',
+            t.title + '. ' + g.nameEn + ', ' + total + ' steps. Double tap to open.')) + '">' +
+          '<span class="card-icon" aria-hidden="true">' + taskIcon(id) + '</span>' +
+          '<div class="task-body">' +
+            '<h3 class="task-name">' + esc(t.title) + '</h3>' +
+            '<span class="task-teaser">' + esc(t.verdict) + T('（示范数据）', ' (sample data)') + '</span>' +
+            (tags ? '<span class="task-tags">' + esc(tags) + '</span>' : '') +
+            '<span class="task-foot">' +
+              '<span class="task-status" data-seen="' + seen + '">' +
+                (seen ? '<span class="task-status-check" aria-hidden="true">✓</span>' : '') +
+                '<span>' + esc(T(seen ? '已了解' : '待查看', seen ? 'Known' : 'To view')) + '</span>' +
+              '</span>' +
+              (total ? '<span class="task-meta">' + esc(T(total + ' 步', total + ' steps')) + '</span>' : '') +
+            '</span>' +
+          '</div>' +
+          '<span class="task-chevron" aria-hidden="true">›</span></a></li>';
+      }).join('');
+      return '<section class="group" aria-labelledby="g-' + pad(gi) + '">' +
+        '<h2 id="g-' + pad(gi) + '">' + esc(T(g.name, g.nameEn)) + '</h2>' +
+        '<p class="group-desc">' + esc(T(g.desc, g.descEn)) + '</p>' +
+        '<ul class="task-list">' + items + '</ul></section>';
+    }).join('');
+
+    return '' +
+      '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('任务卡列表', 'Task cards')) + '</h1>' +
+      '<p class="lead">' + esc(T('输入一句话查询，或直接按阶段打开下面的任务卡。', 'Search with one sentence, or open a task below by stage.')) + '</p>' +
+      '<form class="query" id="query-form" role="search">' +
+        '<label class="field-label" for="q">' + esc(T('你想办理什么事？', 'What do you need to do?')) + '</label>' +
+        '<div class="input-wrap">' +
+          '<input class="text-input" id="q" name="q" type="text" maxlength="200" autocomplete="off" placeholder="' + esc(T('例如：校园卡在哪领', 'For example: where to collect my campus card')) + '" aria-invalid="false" aria-describedby="q-help q-error">' +
+          voiceBtnHtml() +
+        '</div>' +
+        voiceHintHtml() +
+        '<p class="error-bar" id="q-error" hidden><span aria-hidden="true">⚠</span><span>' + esc(T('请输入要办理的事情', 'Please enter what you need to do')) + '</span></p>' +
+        '<p class="help" id="q-help">' + esc(T('用一句话描述要办的事情，最多 200 字。按回车或点“查找任务卡”开始。', 'Describe what you need to do in one sentence, up to 200 characters. Press Enter or choose "Find task cards" to start.')) + '</p>' +
+        '<button type="submit" class="btn btn-primary btn-block">' + esc(T('查找任务卡', 'Find task cards')) + '</button>' +
+      '</form>' +
+      '<p class="hint-row">' + esc(T('也可以跳过查询，直接打开下面的任务入口。', 'You can also skip the search and open a task below.')) + '</p>' +
+      groups;
+  }
+
+  function renderFaq() {
+    return '' +
+      '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('办事问答', 'Q&A')) + '</h1>' +
+      '<p class="lead">' + esc(T('由 AI 基于问答库和任务卡回答，找不到就给你最接近的任务卡。', 'Answered by AI from the Q&A and task cards. If nothing matches, you get the closest task cards.')) + '</p>' +
+      '<div class="assistant-head" id="ask-name">' + avatarHtml(36) +
+        '<span class="assistant-name">' + esc(T('灯塔助手', 'Lighthouse Assistant')) + '</span>' +
+        '<span class="ai-badge">' + esc(T('AI 智能问答', 'AI Q&A')) + '</span></div>' +
+      askFormHtml('faq') +
+      '<div class="ask-log" id="ask-log"></div>' +
+      '<p class="sr-only" id="ask-live" aria-live="polite"></p>' +
+      '<h2 class="home-nav-label">' + esc(T('大家常问', 'Frequently asked')) + '</h2>' +
+      '<div class="faq-list">' +
+      FAQ.map(function (f) { return faqBlock(f, false); }).join('') +
+      '</div>' +
+      '<div class="stack stack-tight">' +
+        '<button type="button" class="btn btn-secondary btn-block" id="clear-ask">' + esc(T('清空问答记录', 'Clear Q&A history')) + '</button>' +
+      '</div>';
+  }
+
+  function renderHelp() {
+    var t = loc('help');
+    var channels = (t.steps || []).map(function (s) {
+      return '<div class="source"><p class="source-title">' + esc(s.title) + '</p><p class="source-excerpt">' + esc(s.detail) + '</p></div>';
+    }).join('');
+    return '' +
+      '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('求助渠道', 'Get help')) + '</h1>' +
+      '<p class="lead">' + esc(t.verdict) + '</p>' +
+      phonesHtml(t) +
+      channels +
+      (t.notes ? '<p class="section-hint">' + esc(t.notes) + '</p>' : '');
+  }
+
+  /* 有实体地点才画位置示意图；线上/电话类事务不显示 */
+  function hasPlace(t) {
+    var l = String(t.location || '').trim();
+    if (!l) return false;
+    return !/线上|电话|网络|远程|online|phone|remote|e-mail|email/i.test(l);
+  }
+
+  /* 一键拨打 */
+  function phonesHtml(t) {
+    var list = (t.phones || []).slice(0);
+    if (!list.length) return '';
+    list.sort(function (a, b) { return (b.urgent ? 1 : 0) - (a.urgent ? 1 : 0); });
+    return '<section class="section" aria-labelledby="phones-h">' +
+      '<h2 id="phones-h">' + esc(T('一键拨打', 'Call directly')) + '</h2>' +
+      '<p class="section-hint">' + esc(T('号码均为示范占位，不会拨通真实机构。', 'All numbers are demo placeholders and will not reach a real office.')) + '</p>' +
+      '<div class="phone-list">' + list.map(function (p) {
+        return '<div class="phone-item">' +
+          '<div class="phone-head">' +
+            (p.urgent
+              ? '<span class="urgent-tag"><svg class="urgent-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7.5v6M12 17h.01"/></svg>' + esc(T('紧急', 'Urgent')) + '</span>'
+              : '') +
+            '<span class="phone-name">' + esc(p.name) + '</span>' +
+          '</div>' +
+          '<p class="phone-number">' + esc(T('示范号码 ', 'Demo number ')) + esc(p.tel) + '</p>' +
+          '<a class="phone-call" href="tel:' + esc(p.tel) + '">' +
+            '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3.5h3l1.7 4.2-2.1 1.4a11 11 0 0 0 5.8 5.8l1.4-2.1 4.2 1.7v3a2 2 0 0 1-2.2 2A16.6 16.6 0 0 1 4.5 5.7a2 2 0 0 1 2-2.2z"/></svg>' +
+            '<span>' + esc(T('一键拨打', 'Call now')) + '</span></a>' +
+        '</div>';
+      }).join('') + '</div></section>';
+  }
+
+  function renderTask(id, t) {
+    var steps = t.steps || [];
+    var sources = t.sources || [];
+    var first = steps[0];
+    var en = isEn();
+
+    var materialsText = t.materials
+      ? (t.materials.length ? t.materials.join(en ? '; ' : '；') : NO_MATERIALS)
+      : OTHER_EMPTY;
+
+    currentAnswers = [
+      t.materials ? (t.materials.length ? t.materials.join(en ? '; ' : '；') + (en ? '.' : '。') : NO_MATERIALS) : OTHER_EMPTY,
+      t.location || OTHER_EMPTY,
+      t.time || OTHER_EMPTY,
+      t.contacts || OTHER_EMPTY,
+      first ? first.title + (en ? '. ' : '。') + first.detail : OTHER_EMPTY,
+      sources.length ? sources[0].excerpt : OTHER_EMPTY
+    ];
+
+    var meta = '<span class="badge">' + esc(T('示范数据', 'Sample data')) + '</span>';
+    if (t.category) meta += '<span>' + esc(t.category) + '</span>';
+    meta += '<span>' + esc(T('更新 ', 'Updated ')) + esc(t.updated || OTHER_EMPTY) + '</span>';
+
+    var nextHtml = first
+      ? '<p class="next-action">' + esc(first.title) + '</p><p class="next-detail">' + esc(first.detail) + '</p>'
+      : '<p class="next-action">' + esc(OTHER_EMPTY) + '</p>';
+
+    var stepsHtml = steps.length
+      ? '<ol class="steps">' + steps.map(function (s, i) {
+          var done = isDone(id, i);
+          return '<li class="step">' +
+            '<span class="step-num" aria-hidden="true">' + pad(i + 1) + '</span>' +
+            '<div class="step-body"><span class="step-title" data-read>' + esc(s.title) + '</span>' +
+            '<span class="step-detail" data-read>' + esc(s.detail) + '</span></div>' +
+            '<button type="button" class="btn step-btn ' + (done ? 'btn-primary' : 'btn-secondary') + '" data-task="' + id + '" data-step="' + i + '" aria-pressed="' + done + '" data-speak="' +
+            esc(T('第 ' + (i + 1) + ' 步，' + s.title + '。当前' + (done ? '已完成' : '未完成') + '。连点两下切换完成状态。',
+              'Step ' + (i + 1) + ', ' + s.title + '. ' + (done ? 'Done' : 'Not done') + '. Double tap to toggle.')) + '">' +
+            '<span class="step-check" aria-hidden="true">' + (done ? '✓ ' : '') + '</span>' +
+            '<span class="sr-only">' + esc(T('第 ' + (i + 1) + ' 步：', 'Step ' + (i + 1) + ': ')) + '</span><span class="step-label">' + esc(T(done ? '已完成' : '未完成', done ? 'Done' : 'Not done')) + '</span></button>' +
+            '</li>';
+        }).join('') + '</ol>'
+      : '<p class="body-text">' + esc(OTHER_EMPTY) + '</p>';
+
+    var stepsTitle = steps.length ? T('办理步骤（共 ' + steps.length + ' 步）', 'Steps (' + steps.length + ' in total)') : T('办理步骤', 'Steps');
+
+    var qqHtml = QQ_LABELS.map(function (label, i) {
+      return '<button type="button" class="qq-btn" data-qq="' + i + '" aria-pressed="' + (i === 0) + '" data-speak="' +
+        esc(T('快捷问题：' + label + '。连点两下展开答案。', 'Quick question: ' + label + '. Double tap to expand the answer.')) + '">' + esc(label) + '</button>';
+    }).join('');
+
+    var sourceHtml = '';
+    if (sources.length) {
+      sourceHtml = '<section class="section" aria-labelledby="src-h">' +
+        '<h2 id="src-h">' + esc(T('原文摘要', 'Source excerpts')) + '</h2>' +
+        '<p class="section-hint">' + esc(T('任务卡的依据来自以下资料，全部为示范数据。', 'This task card is based on the following materials. All are sample data.')) + '</p>' +
+        '<button type="button" class="disclosure" id="disclosure-btn" aria-expanded="true" aria-controls="disclosure-panel">' +
+          '<span id="disclosure-text">' + esc(T('收起原文摘要', 'Hide source excerpts')) + '</span><span class="disclosure-icon" aria-hidden="true">▾</span></button>' +
+        '<div class="disclosure-panel" id="disclosure-panel">' +
+        sources.map(function (s) {
+          return '<div class="source">' +
+            '<p class="source-meta">' + esc(T('来源编号 ', 'Source ID ')) + esc(s.id) + ' · ' + esc(T('更新日期 ', 'Updated ')) + esc(t.updated || OTHER_EMPTY) + '</p>' +
+            '<p class="source-title">' + esc(s.title) + '</p>' +
+            '<p class="source-excerpt">' + esc(T('摘录：', 'Excerpt: ')) + esc(s.excerpt) + '</p></div>';
+        }).join('') +
+        '</div></section>';
+    }
+
+    var rates = [[0.75, T('慢', 'Slow')], [1, T('正常', 'Normal')], [1.3, T('快', 'Fast')]];
+    var rateHtml = '<div class="speak-rate" role="group" aria-label="' + esc(T('朗读语速', 'Speech speed')) + '">' +
+      '<span class="speak-rate-label">' + esc(T('语速', 'Speed')) + '</span>' +
+      rates.map(function (r) {
+        return '<button type="button" class="rate-btn" data-rate="' + r[0] + '" aria-pressed="' + (speakRate === r[0]) + '">' + esc(r[1]) + '</button>';
+      }).join('') + '</div>';
+
+    var readHtml = speechOK
+      ? '<section class="section" aria-labelledby="read-h"><h2 id="read-h">' + esc(T('朗读', 'Read aloud')) + '</h2>' +
+        '<p class="section-hint">' + esc(T('朗读由浏览器语音合成完成，只有点按钮后才会播放；离开本页会自动停止。', 'Reading uses the browser speech synthesis. It plays only after you select the button, and stops when you leave this page.')) + '</p>' +
+        '<div class="read-actions">' +
+        '<button type="button" class="btn btn-primary btn-block" id="read-btn" data-speak="' +
+          esc(T('朗读本页要点。连点两下开始朗读这一页。', 'Read key points of this page. Double tap to start reading.')) + '">' +
+          esc(T('朗读本页要点', 'Read key points of this page')) + '</button>' +
+        '<button type="button" class="btn btn-secondary btn-block" id="pause-btn" aria-pressed="false" disabled>' + esc(T('暂停朗读', 'Pause')) + '</button>' +
+        '<button type="button" class="btn btn-secondary btn-block" id="stop-btn" disabled>' + esc(T('停止朗读', 'Stop reading')) + '</button>' +
+        '</div>' + rateHtml + '</section>'
+      : '<section class="section"><p class="section-hint">' + esc(T('当前浏览器不支持语音朗读。', 'This browser does not support speech reading.')) + '</p></section>';
+
+    return '' +
+      '<a class="back" href="#/tasks">← ' + esc(T('返回任务目录', 'Back to task list')) + '</a>' +
+      '<p class="meta">' + meta + '</p>' +
+      '<h1 tabindex="-1">' + esc(t.title) + '</h1>' +
+      '<div class="verdict"><span class="verdict-label">' + esc(T('一句话结论', 'One-line summary')) + '</span>' +
+        '<p class="verdict-text" data-read>' + esc(t.verdict) + '</p></div>' +
+      '<div class="next"><p class="next-label">' + esc(T('先做这一步', 'Do this first')) + '</p>' + nextHtml + '</div>' +
+      '<section class="section" aria-labelledby="steps-h"><h2 id="steps-h">' + esc(stepsTitle) + '</h2>' + stepsHtml + '</section>' +
+      '<section class="section" aria-labelledby="fields-h"><h2 id="fields-h">' + esc(T('办理信息', 'Details')) + '</h2>' +
+        '<button type="button" class="disclosure" id="fields-btn" aria-expanded="true" aria-controls="fields-panel">' +
+          '<span id="fields-text">' + esc(T('收起字段', 'Hide details')) + '</span><span class="disclosure-icon" aria-hidden="true">▾</span></button>' +
+        '<div class="disclosure-panel" id="fields-panel">' +
+        '<dl class="fields">' +
+          '<div class="field-row"><dt>' + esc(T('材料', 'Materials')) + '</dt><dd data-read>' + esc(materialsText) + '</dd></div>' +
+          '<div class="field-row"><dt>' + esc(T('时间', 'Time')) + '</dt><dd data-read>' + esc(t.time || OTHER_EMPTY) + '</dd></div>' +
+          '<div class="field-row"><dt>' + esc(T('地点', 'Place')) + '</dt><dd data-read>' + esc(t.location || OTHER_EMPTY) +
+            (hasPlace(t) ? mapHtml() : '') +
+          '</dd></div>' +
+          (t.access ? '<div class="field-row"><dt>' + esc(T('无障碍到达', 'Accessible route')) + '</dt><dd data-read>' + esc(t.access) + '</dd></div>' : '') +
+          '<div class="field-row"><dt>' + esc(T('联系角色', 'Contact role')) + '</dt><dd data-read>' + esc(t.contacts || OTHER_EMPTY) + '</dd></div>' +
+          (t.notes ? '<div class="field-row"><dt>' + esc(T('注意事项', 'Notes')) + '</dt><dd data-read>' + esc(t.notes) + '</dd></div>' : '') +
+        '</dl>' +
+        '</div></section>' +
+      '<section class="section" aria-labelledby="qq-h"><h2 id="qq-h">' + esc(T('快捷问题', 'Quick questions')) + '</h2>' +
+        '<div class="qq-list" role="group" aria-label="' + esc(T('快捷问题', 'Quick questions')) + '">' + qqHtml + '</div>' +
+        '<div class="answer"><p class="answer-label" id="answer-label">' + esc(T('回答 · ', 'Answer · ')) + esc(QQ_LABELS[0]) + '</p>' +
+        '<p class="answer-text" id="answer-text" data-read>' + esc(currentAnswers[0]) + '</p></div></section>' +
+      phonesHtml(t) +
+      sourceHtml +
+      readHtml;
+  }
+
+  function swatchCell(attr, key, name, color, on, textColor) {
+    return '<button type="button" class="swatch-cell" ' + attr + '="' + key + '" aria-pressed="' + on + '">' +
+      '<span class="swatch-dot" style="background:' + color + (textColor ? ';color:' + textColor : '') + '">' + (on ? '✓' : '') + '</span>' +
+      '<span class="swatch-name">' + esc(name) + '</span></button>';
+  }
+
+  function renderTheme() {
+    var lightOn = function (k) { return settings.lightBase === k; };
+    var darkOn = function (k) { return settings.darkBase === k; };
+
+    var lightSwatches = LIGHT_BASES.map(function (b) {
+      return swatchCell('data-light-base', b.key, b.name, b.page, lightOn(b.key), '#1A1714');
+    }).join('');
+
+    var darkSwatches = DARK_BASES.map(function (b) {
+      return swatchCell('data-dark-base', b.key, b.name, b.page, darkOn(b.key), '#FFFFFF');
+    }).join('');
+
+    var lightField = '<fieldset class="setting"><legend>' + esc(T('浅色基调', 'Light base')) + '</legend>' +
+      '<p class="section-hint">' + esc(T('浅色模式下使用的底色。', 'Base colors used in light mode.')) + '</p>' +
+      '<div class="swatch-grid">' + lightSwatches + '</div></fieldset>';
+    var darkField = '<fieldset class="setting"><legend>' + esc(T('深色基调', 'Dark base')) + '</legend>' +
+      '<p class="section-hint">' + esc(T('深色模式下页面使用的深色底色。', 'Dark page colors used in dark mode.')) + '</p>' +
+      '<div class="swatch-grid">' + darkSwatches + '</div></fieldset>';
+
+    var basesHtml;
+    if (settings.themeMode === 'system') {
+      basesHtml = '<p class="section-hint">' + esc(T('跟随系统时使用固定底色：浅色为米白，深色为深黑，不可单独修改。', 'When following the system, fixed base colors are used: cream for light and black for dark. They cannot be changed separately.')) + '</p>';
+    } else if (settings.themeMode === 'dark') {
+      basesHtml = darkField;
+    } else {
+      basesHtml = lightField;
+    }
+
+    return '' +
+      '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('主题设置', 'Theme')) + '</h1>' +
+      '<p class="lead">' + esc(T('选择整套界面的底色，修改后立即生效并自动保存。', 'Choose the base color of the interface. Changes apply instantly and are saved.')) + '</p>' +
+      choiceGroup('themeMode', T('主题模式', 'Theme mode'), [
+        { value: 'light', name: T('浅色', 'Light'), hint: T('暖色浅底', 'Warm light') },
+        { value: 'dark', name: T('深色', 'Dark'), hint: T('深色页面，卡片稍浅一档', 'Dark page, slightly lighter cards') },
+        { value: 'system', name: T('跟随系统', 'Follow system'), hint: T('按系统深浅色自动切换', 'Follow system appearance') }
+      ]) +
+      basesHtml;
+  }
+
+  function faqBlock(f, open) {
+    return '<details class="faq"' + (open ? ' open' : '') + '><summary>' + esc(T(f.q, f.qEn)) + '</summary>' +
+      '<p class="faq-a">' + esc(T(f.a, f.aEn)) + '</p>' +
+      '<a class="faq-link" href="#/task/' + f.taskId + '">' + esc(T('打开任务卡', 'Open task card')) + '</a></details>';
+  }
+
+  function renderClarify() {
+    var n = lastHits.length;
+    var en = isEn();
+    var items = lastHits.map(function (id) {
+      var t = loc(id);
+      return '<li class="candidate"><a href="#/task/' + id + '">' + esc(t.title) + '</a>' +
+        '<p>' + esc(T('差异说明：这项属于「', 'Difference: this belongs to "')) + esc(t.diff || t.category || t.title) + esc(T('」，', '". ')) + esc(t.verdict) + '</p></li>';
+    }).join('');
+    var faqHtml = lastFaqHits.length
+      ? '<section class="section" aria-labelledby="faq-hit-h"><h2 id="faq-hit-h">' + esc(T('相关问答', 'Related Q&A')) + '</h2>' +
+        '<div class="faq-list">' + lastFaqHits.map(function (i) { return faqBlock(FAQ[i], true); }).join('') + '</div></section>'
+      : '';
+    var title = n
+      ? T('找到 ' + n + ' 项可能的任务', 'Found ' + n + ' possible tasks')
+      : T('找到相关问答', 'Related Q&A found');
+    return '' +
+      '<a class="back" href="#/tasks">← ' + esc(T('返回任务目录', 'Back to task list')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(title) + '</h1>' +
+      '<p class="lead">' + esc(en
+        ? 'You searched for "' + lastQuery + '". Related task cards come first, followed by related Q&A. Open the closest one.'
+        : '你说的是“' + lastQuery + '”。下面按相关度排列任务卡，问答另列一组，选最接近的打开。') + '</p>' +
+      (n ? '<ul class="candidates">' + items + '</ul>' : '') +
+      faqHtml +
+      '<p class="clarify-foot">' + esc(T('都不是你要办的事？可以返回任务目录，或换个说法再查一次。', 'None of these is what you need? Go back to the task list, or search again with different words.')) + '</p>';
+  }
+
+  function renderFallback() {
+    var suggest = lastSuggest.length ? lastSuggest.map(function (s) {
+      if (s.kind === 'faq') {
+        var f = FAQ[s.i];
+        return '<li class="candidate"><a href="#/task/' + f.taskId + '">' + esc(T(f.q, f.qEn)) + '</a>' +
+          '<p>' + esc(T(f.a, f.aEn)) + '</p></li>';
+      }
+      var t = loc(s.id);
+      return '<li class="candidate"><a href="#/task/' + s.id + '">' + esc(t.title) + '</a>' +
+        '<p>' + esc(t.verdict) + '</p></li>';
+    }).join('') : '';
+
+    return '' +
+      '<a class="back" href="#/tasks">← ' + esc(T('返回任务目录', 'Back to task list')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('当前演示资料不足，', 'The current demo material is not enough,')) + '<br>' + esc(T('不能确认这项事务', 'so this item cannot be confirmed')) + '</h1>' +
+      '<p class="body-text fallback-text">' + esc(T('为了不给出错误信息，本页不显示推测的步骤、部门或联系方式。请返回任务目录逐项查看，或先看日常求助方式。', 'To avoid giving wrong information, this page does not show guessed steps, departments, or contacts. Go back to the task list to browse each item, or view daily help contacts first.')) + '</p>' +
+      (suggest
+        ? '<section class="section" aria-labelledby="suggest-h"><h2 id="suggest-h">' + esc(T('你是不是想找', 'Did you mean')) + '</h2>' +
+          '<p class="section-hint">' + esc(T('这些是与你输入的内容最接近的条目。', 'These are the entries closest to what you typed.')) + '</p>' +
+          '<ul class="candidates">' + suggest + '</ul></section>'
+        : '') +
+      '<div class="stack">' +
+        '<a class="btn btn-primary" href="#/tasks">' + esc(T('返回任务目录', 'Back to task list')) + '</a>' +
+        '<a class="btn btn-secondary" href="#/help">' + esc(T('查看日常求助方式', 'View daily help contacts')) + '</a>' +
+      '</div>' +
+      (lastSafety
+        ? '<section class="safety" aria-labelledby="safety-h"><h2 id="safety-h">' + esc(T('如果你现在处于危险中', 'If you are in danger now')) + '</h2>' +
+          '<p>' + esc(T('请立刻向身边的现场工作人员（宿管、保安、值班老师）求助，或联系当地紧急服务。本演示不提供真实呼救功能。', 'Immediately ask staff on site nearby (dorm staff, security, or duty teachers) for help, or contact local emergency services. This demo does not provide a real emergency call function.')) + '</p></section>'
+        : '');
+  }
+
+  function choiceGroup(name, legend, options) {
+    return '<fieldset class="setting" data-speak="' +
+      esc(T(legend + '设置组。共 ' + options.length + ' 个选项。连点两下选择。',
+        legend + ' settings. ' + options.length + ' options. Double tap to choose.')) + '"><legend>' + esc(legend) + '</legend>' +
+      options.map(function (o) {
+        var checked = String(settings[name]) === String(o.value) ? ' checked' : '';
+        return '<label class="choice"><input type="radio" name="' + name + '" value="' + o.value + '"' + checked + '>' +
+          '<span><span class="choice-name">' + esc(o.name) + '</span><span class="choice-hint">' + esc(o.hint) + '</span></span></label>';
+      }).join('') + '</fieldset>';
+  }
+
+  function renderSettings() {
+    return '' +
+      '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
+      '<h1 tabindex="-1">' + esc(T('显示设置', 'Display settings')) + '</h1>' +
+      choiceGroup('lang', T('界面语言', 'Interface language'), [
+        { value: 'zh', name: '中文', hint: T('界面与任务卡使用中文', 'Interface and task cards in Chinese') },
+        { value: 'en', name: 'English', hint: 'Interface and task cards in English' }
+      ]) +
+      choiceGroup('fontScale', T('字号', 'Text size'), [
+        { value: 1, name: T('标准', 'Standard'), hint: T('1 倍，正文基准 16 像素', '1x, body text base 16 px') },
+        { value: 1.15, name: T('大号', 'Large'), hint: '1.15x' },
+        { value: 1.3, name: T('特大号', 'Extra large'), hint: '1.3x' }
+      ]) +
+      choiceGroup('contrast', T('对比度', 'Contrast'), [
+        { value: 'standard', name: T('标准', 'Standard'), hint: T('白底深色字', 'Dark text on white') },
+        { value: 'high', name: T('高对比', 'High contrast'), hint: T('纯黑文字、更深链接、更深描边', 'Pure black text, darker links, and darker borders') }
+      ]) +
+      choiceGroup('motion', T('动效', 'Motion'), [
+        { value: 'system', name: T('跟随系统', 'Follow system'), hint: T('按系统的“减少动态效果”设置执行', 'Follows the system "Reduce motion" setting') },
+        { value: 'reduce', name: T('减少动效', 'Reduce motion'), hint: T('关闭过渡与位移动效', 'Turns off transitions and movement') }
+      ]) +
+      choiceGroup('lineHeight', T('行距', 'Line spacing'), [
+        { value: 'standard', name: T('标准', 'Standard'), hint: T('正文行距 1.7', 'Body line height 1.7') },
+        { value: 'loose', name: T('宽松', 'Loose'), hint: T('正文行距 1.9，更易读', 'Body line height 1.9, easier to read') }
+      ]) +
+      choiceGroup('tour', T('语音导览', 'Voice tour'), [
+        { value: 'false', name: T('关闭', 'Off'), hint: T('普通点击，不朗读导览词', 'Normal taps, no tour narration') },
+        { value: 'true', name: T('开启', 'On'), hint: T('与顶栏导览开关同步', 'Syncs with the header switch') }
+      ]) +
+      choiceGroup('tourMode', T('触发方式', 'Trigger'), [
+        { value: 'safe', name: T('稳妥档', 'Safe'), hint: T('单击朗读，双击执行', 'Tap to hear, double tap to act') },
+        { value: 'fast', name: T('快速档', 'Fast'), hint: T('单击直接朗读并执行', 'Tap to hear and act at once') }
+      ]) +
+      choiceGroup('caption', T('字幕条', 'Caption bar'), [
+        { value: 'true', name: T('显示', 'Show'), hint: T('底部同步显示正在朗读的文字', 'Show the spoken text at the bottom') },
+        { value: 'false', name: T('隐藏', 'Hide'), hint: T('只朗读，不显示字幕', 'Read aloud without the caption bar') }
+      ]) +
+      '<p class="section-hint">' + esc(T('已开启系统读屏（TalkBack/旁白）时，建议关闭本导览，避免双重朗读。', 'If TalkBack or VoiceOver is already on, turn this tour off to avoid double reading.')) + '</p>' +
+      '<section class="section local-data" aria-labelledby="data-h"><h2 id="data-h">' + esc(T('本机数据', 'Local data')) + '</h2>' +
+        '<p class="section-hint">' + esc(T('这台设备只保存显示设置和步骤完成记录，不会上传到任何服务器；清除后无法恢复。', 'This device only stores display settings and step progress. Nothing is uploaded to any server. Clearing cannot be undone.')) + '</p>' +
+        '<div class="stack stack-tight"><button type="button" class="btn btn-danger btn-block" id="clear-btn">' + esc(T('清除本机数据', 'Clear local data')) + '</button></div>' +
+      '</section>';
+  }
+
+  /* 路由 */
+  function setStatus(text) { statusEl.textContent = text || ''; }
+
+  function go(hash) {
+    if (location.hash === hash) { route(); } else { location.hash = hash; }
+  }
+
+  function route() {
+    stopSpeech();
+    stopVoiceInput();
+    askToken++;
+    if (!keepStatus) statusText = '';
+    keepStatus = false;
+    setStatus(statusText);
+
+    var parts = (location.hash || '#/home').replace(/^#\/?/, '').split('/');
+    var name = decodeURIComponent(parts[0] || 'home');
+    var arg = parts[1] ? decodeURIComponent(parts[1]) : '';
+    var html;
+    currentTask = null;
+
+    if (name === 'task') {
+      var t = TASKS[arg];
+      if (!t) {
+        statusText = T('该任务不存在，已返回任务目录', 'This task does not exist. Returned to the task list.');
+        keepStatus = true;
+        go('#/tasks');
+        return;
+      }
+      currentTask = arg;
+      markSeen(arg);
+      html = renderTask(arg, loc(arg));
+    } else if (name === 'tasks') {
+      html = renderTasks();
+    } else if (name === 'faq') {
+      html = renderFaq();
+    } else if (name === 'help') {
+      html = renderHelp();
+    } else if (name === 'clarify') {
+      if (!lastHits.length) { go('#/home'); return; }
+      html = renderClarify();
+    } else if (name === 'fallback') {
+      html = renderFallback();
+    } else if (name === 'settings') {
+      html = renderSettings();
+    } else if (name === 'theme') {
+      html = renderTheme();
+    } else {
+      html = renderHome();
+    }
+
+    main.innerHTML = html;
+    if (tourBtn) tourBtn.hidden = !speechOK;
+    syncSpeech();
+    syncTour();
+    tourRefreshList();
+    if (scrollGroup != null) {
+      activeGroup = scrollGroup;
+    } else if (name === 'tasks') {
+      activeGroup = 0;
+    }
+    updateNavActive();
+    var h = main.querySelector('h1');
+    if (h) h.focus();
+    /* 先迁移焦点再滚动：focus() 自身会把页面卷回顶部，顺序颠倒会抵消分组定位 */
+    if (scrollGroup != null) {
+      var gt = main.querySelector('#g-' + pad(scrollGroup));
+      if (gt) {
+        var gTop = gt.getBoundingClientRect().top + (window.scrollY || window.pageYOffset || 0) - 12;
+        try { window.scrollTo(0, Math.max(0, gTop)); } catch (err) { /* 忽略 */ }
+      }
+      scrollGroup = null;
+    }
+
+    /* 带问题进入问答页：自动填入并立即提问一次，随后抹掉 hash 里的问题避免刷新重复入账 */
+    if (name === 'faq') {
+      renderAskLog();
+      if (arg) {
+        var askInput = document.getElementById('fq');
+        if (askInput) askInput.value = arg;
+        submitAsk(arg);
+        try { history.replaceState(null, '', '#/faq'); } catch (e) { /* 忽略 */ }
+      }
+    }
+
+    /* 导览开启时，进新页面只报一句概览，不念正文 */
+    if (tourOn && speechOK) {
+      tourRefreshList();
+      var pageTitle = main.querySelector('h1');
+      var titleText = pageTitle ? pageTitle.textContent.trim() : T('灯塔', 'Lighthouse');
+      var count = main.querySelectorAll('[data-speak]').length;
+      speak(T(titleText + '，共 ' + count + ' 个可点项目。', titleText + '. ' + count + ' selectable items.'));
+    }
+  }
+
+  /* 搜索 */
+  function search(raw) {
+    var res = runSearch(raw);
+    var best = res.tasks[0];
+    var next = res.tasks[1];
+    var bestFaq = res.faqs[0];
+
+    lastQuery = res.query;
+    lastHits = res.tasks.map(function (r) { return r.id; });
+    lastFaqHits = res.faqs.map(function (r) { return r.i; });
+    lastSuggest = recommend(res);
+    lastSafety = SAFETY_RE.test(raw);
+
+    /* 唯一且明显领先的任务 → 直接打开 */
+    if (best && res.tasks.length === 1 && (!bestFaq || best.score > bestFaq.score)) {
+      go('#/task/' + best.id);
+      return;
+    }
+    if (best && best.score >= 24 && (!next || best.score >= next.score * 2) && (!bestFaq || best.score > bestFaq.score)) {
+      go('#/task/' + best.id);
+      return;
+    }
+    if (res.tasks.length || res.faqs.length) {
+      go('#/clarify');
+      return;
+    }
+    go('#/fallback');
+  }
+
+  /* 问答页关键词匹配：命中直接展开答案，未命中给两条最接近的 */
+  function findAnswers(raw) {
+    var res = runSearch(raw);
+    return {
+      query: res.query,
+      faqs: res.faqs.sort(function (a, b) { return b.score - a.score; }),
+      tasks: res.tasks.sort(function (a, b) { return b.score - a.score; })
+    };
+  }
+
+  /* 事件 */
+  main.addEventListener('submit', function (e) {
+    if (e.target.id === 'faq-form' || e.target.id === 'home-ask-form') {
+      e.preventDefault();
+      var isFaq = e.target.id === 'faq-form';
+      var fi = document.getElementById(isFaq ? 'fq' : 'hq');
+      var fe = document.getElementById((isFaq ? 'fq' : 'hq') + '-error');
+      var fv = fi.value.trim();
+      if (!fv) {
+        fi.setAttribute('aria-invalid', 'true');
+        fi.setAttribute('aria-describedby', (isFaq ? 'fq' : 'hq') + '-help ' + (isFaq ? 'fq' : 'hq') + '-error');
+        if (fe) fe.hidden = false;
+        fi.focus();
+        return;
+      }
+      fi.setAttribute('aria-invalid', 'false');
+      fi.setAttribute('aria-describedby', (isFaq ? 'fq' : 'hq') + '-help');
+      if (fe) fe.hidden = true;
+      if (isFaq) { submitAsk(fv); } else { askAndGo(fv); }
+      return;
+    }
+    if (e.target.id !== 'query-form') return;
+    e.preventDefault();
+    var input = document.getElementById('q');
+    var err = document.getElementById('q-error');
+    var v = input.value.trim();
+    if (!v) {
+      input.setAttribute('aria-invalid', 'true');
+      input.setAttribute('aria-describedby', 'q-help q-error');
+      err.hidden = false;
+      input.focus();
+      return;
+    }
+    input.setAttribute('aria-invalid', 'false');
+    input.setAttribute('aria-describedby', 'q-help');
+    err.hidden = true;
+    search(v);
+  });
+
+  main.addEventListener('click', function (e) {
+    var t = e.target;
+    var chip = t.closest ? t.closest('[data-ask]') : null;
+    if (chip) {
+      askAndGo(chip.getAttribute('data-ask'));
+      return;
+    }
+    var say = t.closest ? t.closest('[data-say]') : null;
+    if (say) {
+      readAnswer(parseInt(say.getAttribute('data-say'), 10));
+      return;
+    }
+    if (t.closest && t.closest('#clear-ask')) {
+      askHistory = [];
+      store(ASK_KEY, askHistory);
+      renderAskLog();
+      setStatus(T('问答记录已清空', 'Q&A history cleared'));
+      return;
+    }
+    var gLink = t.closest ? t.closest('[data-goto-group]') : null;
+    if (gLink) {
+      e.preventDefault();
+      scrollGroup = parseInt(gLink.getAttribute('data-goto-group'), 10);
+      activeGroup = scrollGroup;
+      go('#/tasks');
+      return;
+    }
+    var sb = t.closest ? t.closest('[data-step]') : null;
+    if (sb) {
+      var id = sb.getAttribute('data-task');
+      var i = parseInt(sb.getAttribute('data-step'), 10);
+      var v = !isDone(id, i);
+      setDone(id, i, v);
+      sb.className = 'btn step-btn ' + (v ? 'btn-primary' : 'btn-secondary');
+      sb.setAttribute('aria-pressed', String(v));
+      var chk = sb.querySelector('.step-check');
+      if (chk) chk.textContent = v ? '✓ ' : '';
+      sb.querySelector('.step-label').textContent = T(v ? '已完成' : '未完成', v ? 'Done' : 'Not done');
+      return;
+    }
+    var qb = t.closest ? t.closest('[data-qq]') : null;
+    if (qb) {
+      var idx = parseInt(qb.getAttribute('data-qq'), 10);
+      Array.prototype.forEach.call(main.querySelectorAll('[data-qq]'), function (b) {
+        b.setAttribute('aria-pressed', String(b === qb));
+      });
+      document.getElementById('answer-label').textContent = T('回答 · ', 'Answer · ') + QQ_LABELS[idx];
+      document.getElementById('answer-text').textContent = currentAnswers[idx];
+      return;
+    }
+    var db = t.closest ? t.closest('#disclosure-btn') : null;
+    if (db) {
+      var open = db.getAttribute('aria-expanded') === 'true';
+      db.setAttribute('aria-expanded', String(!open));
+      document.getElementById('disclosure-panel').hidden = open;
+      document.getElementById('disclosure-text').textContent = open ? T('展开原文摘要', 'Show source excerpts') : T('收起原文摘要', 'Hide source excerpts');
+      return;
+    }
+    var fb = t.closest ? t.closest('#fields-btn') : null;
+    if (fb) {
+      var fOpen = fb.getAttribute('aria-expanded') === 'true';
+      fb.setAttribute('aria-expanded', String(!fOpen));
+      document.getElementById('fields-panel').hidden = fOpen;
+      document.getElementById('fields-text').textContent = fOpen ? T('展开字段', 'Show details') : T('收起字段', 'Hide details');
+      return;
+    }
+    if (t.closest && t.closest('#read-btn') && currentTask) {
+      startReading();
+      return;
+    }
+    if (t.closest && t.closest('#stop-btn')) {
+      stopSpeech();
+      return;
+    }
+    if (t.closest && t.closest('#pause-btn')) {
+      togglePause();
+      return;
+    }
+    var rateBtn = t.closest ? t.closest('[data-rate]') : null;
+    if (rateBtn) {
+      setRate(parseFloat(rateBtn.getAttribute('data-rate')));
+      return;
+    }
+    if (t.closest && t.closest('#voice-btn')) {
+      vibrate();
+      startVoiceInput();
+      return;
+    }
+    if (t.closest && t.closest('#clear-btn')) {
+      clearDialog.showModal();
+      return;
+    }
+    var lb = t.closest ? t.closest('[data-light-base]') : null;
+    if (lb) {
+      settings.lightBase = lb.getAttribute('data-light-base');
+      store(STORE_KEY, settings);
+      applySettings();
+      route();
+      return;
+    }
+    var dkb = t.closest ? t.closest('[data-dark-base]') : null;
+    if (dkb) {
+      settings.darkBase = dkb.getAttribute('data-dark-base');
+      store(STORE_KEY, settings);
+      applySettings();
+      route();
+      return;
+    }
+  });
+
+  document.querySelector('.site-header').addEventListener('click', function (e) {
+    var t = e.target;
+    if (!(t.closest && t.closest('#tour-btn'))) {
+      if (t.closest && t.closest('#tour-stop-btn')) {
+        stopSpeech();
+        setStatus(T('已停止朗读', 'Reading stopped'));
+      }
+      return;
+    }
+    setTour(!tourOn);
+  });
+
+  main.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.type !== 'radio' || !(el.name in DEFAULTS)) return;
+    if (el.name === 'tour' || el.name === 'caption') {
+      settings[el.name] = el.value === 'true';
+    } else {
+      settings[el.name] = el.name === 'fontScale' ? parseFloat(el.value) : el.value;
+    }
+    store(STORE_KEY, settings);
+    applySettings();
+    if (el.name === 'tour') {
+      setTour(settings.tour);
+      syncTour();
+    }
+    if (el.name === 'lang' || el.name === 'themeMode') {
+      var keepName = el.name, keepValue = el.value;
+      route();
+      var again = main.querySelector('input[name="' + keepName + '"][value="' + keepValue + '"]');
+      if (again) again.focus();
+    }
+  });
+
+  document.getElementById('keep-btn').addEventListener('click', function () {
+    clearDialog.close();
+    var b = document.getElementById('clear-btn');
+    if (b) b.focus();
+  });
+  document.getElementById('confirm-clear-btn').addEventListener('click', function () {
+    forget(STORE_KEY);
+    forget(DONE_KEY);
+    forget(SEEN_KEY);
+    forget(ASK_KEY);
+    settings = Object.assign({}, DEFAULTS);
+    doneMap = {};
+    seenMap = {};
+    askHistory = [];
+    applySettings();
+    clearDialog.close();
+    statusText = T('本机数据已清除', 'Local data has been cleared');
+    keepStatus = true;
+    route();
+  });
+
+  /* 侧边导航交互 */
+  var menuBtn = document.getElementById('menu-btn');
+  var sidebar = document.getElementById('sidebar');
+  var sidebarMask = document.getElementById('sidebar-mask');
+
+  function openSidebar() {
+    sidebar.classList.add('open');
+    sidebar.setAttribute('aria-hidden', 'false');
+    menuBtn.setAttribute('aria-expanded', 'true');
+    menuBtn.setAttribute('aria-label', T('关闭菜单', 'Close menu'));
+    sidebarMask.hidden = false;
+  }
+  function closeSidebar() {
+    sidebar.classList.remove('open');
+    sidebar.setAttribute('aria-hidden', 'true');
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.setAttribute('aria-label', T('打开菜单', 'Open menu'));
+    sidebarMask.hidden = true;
+    menuBtn.focus();
+  }
+  function groupIndexOfTask(id) {
+    for (var i = 0; i < GROUPS.length; i++) {
+      if (GROUPS[i].tasks.indexOf(id) >= 0) return i;
+    }
+    return -1;
+  }
+  function currentGroup() {
+    var hash = location.hash || '';
+    if (hash.indexOf('#/task/') === 0) {
+      var gid = decodeURIComponent(hash.slice('#/task/'.length));
+      var gi = groupIndexOfTask(gid);
+      if (gi >= 0) return gi;
+    }
+    return activeGroup;
+  }
+  function updateNavActive() {
+    var name = decodeURIComponent((location.hash || '#/home').replace(/^#\/?/, '').split('/')[0] || 'home');
+    var active = null;
+    if (name === 'home') active = 'home';
+    else if (name === 'faq') active = 'faq';
+    else if (name === 'settings') active = 'settings';
+    else if (name === 'theme') active = 'theme';
+    else if (name === 'help') active = 'group-3';
+    else if (name === 'tasks' || name === 'task') active = 'group-' + currentGroup();
+    Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-nav]'), function (el) {
+      var on = el.getAttribute('data-nav') === active;
+      el.classList.toggle('is-active', on);
+      if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+    });
+  }
+  function syncActiveGroup() {
+    var hash = location.hash || '';
+    if (hash.indexOf('#/tasks') !== 0) return;
+    var secs = main.querySelectorAll('.group');
+    if (!secs.length) return;
+    var top = (window.scrollY || window.pageYOffset || 0) + 120;
+    var idx = 0;
+    for (var i = 0; i < secs.length; i++) {
+      if (secs[i].offsetTop <= top) idx = i;
+    }
+    if (idx !== activeGroup) {
+      activeGroup = idx;
+      updateNavActive();
+    }
+  }
+
+  menuBtn.addEventListener('click', function () {
+    if (sidebar.classList.contains('open')) closeSidebar(); else openSidebar();
+  });
+  sidebarMask.addEventListener('click', closeSidebar);
+  sidebar.addEventListener('click', function (e) {
+    var t = e.target;
+    var gi = t.closest ? t.closest('[data-goto-group]') : null;
+    if (gi) {
+      e.preventDefault();
+      scrollGroup = parseInt(gi.getAttribute('data-goto-group'), 10);
+      activeGroup = scrollGroup;
+      closeSidebar();
+      go('#/tasks');
+      return;
+    }
+    if (t.closest && (t.closest('.nav-item') || t.closest('.sidebar-home'))) closeSidebar();
+  });
+
+  window.addEventListener('hashchange', route);
+  window.addEventListener('scroll', syncActiveGroup, { passive: true });
+  window.addEventListener('pagehide', stopSpeech);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && speaking) stopSpeech();
+    if (e.key === 'Escape' && listening) stopVoiceInput();
+    if (e.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
+  });
+
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () {
+      if (settings.themeMode === 'system') applyTheme();
+    });
+  }
+
+  applySettings();
+  setTour(!!settings.tour, true);
+  route();
+})();
+</script>
+<div class="tour-caption" id="tour-caption" role="status" aria-live="polite" hidden></div>
+</body>
+</html>

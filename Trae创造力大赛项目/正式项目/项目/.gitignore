@@ -1,0 +1,21 @@
+# 依赖与构建产物（本项目为零依赖，保留规则防止误提交）
+node_modules/
+dist/
+build/
+*.tgz
+
+# 临时校验文件
+_check.js
+*.tmp
+
+# 编辑器与系统文件
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 日志
+npm-debug.log*
+yarn-error.log*
+*.log
