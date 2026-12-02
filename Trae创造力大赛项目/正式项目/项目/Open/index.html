@@ -2131,7 +2131,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 
   /* 调后端：任何失败都返回未命中，不抛异常 */
   function askRemote(q, context) {
-    if (!context.length || typeof window.fetch !== 'function') return Promise.resolve(askMiss());
+    if (typeof window.fetch !== 'function') return Promise.resolve(askMiss());
     var controller = typeof window.AbortController === 'function' ? new window.AbortController() : null;
     var timer = window.setTimeout(function () {
       if (controller) { try { controller.abort(); } catch (e) { /* 忽略 */ } }
@@ -2170,7 +2170,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     if (local) return Promise.resolve(local);
 
     var context = askContext(q);
-    if (context.length && typeof onWaiting === 'function') onWaiting();
+    if (typeof onWaiting === 'function') onWaiting();
 
     return askRemote(q, context);
   }

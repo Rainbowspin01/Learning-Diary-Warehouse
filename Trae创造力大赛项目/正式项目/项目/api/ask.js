@@ -38,11 +38,10 @@ var RATE_LIMIT = 10;         // 同一 IP 每分钟最多 10 次
 var RATE_WINDOW_MS = 60000;
 
 /**
- * CORS 白名单。
- * ⚠️ 上线前必须把 '*' 改成正式站点域名（例如 'https://lighthouse.example.edu'），
- * 否则任何站点都能调用这个接口、消耗你的额度。
+ * CORS 白名单：只允许正式站点跨域调用。
+ * 前后端同源部署时本来就不需要 CORS，这里收紧是为了防止别的站点直接刷接口额度。
  */
-var CORS_ORIGIN = '*';
+var CORS_ORIGIN = 'https://lighthouse-six-eta.vercel.app';
 
 var SYSTEM_PROMPT = '你是「灯塔」应用里的灯塔助手，只回答大学新生入学办事的问题。' +
   '你只能依据下方提供的任务卡资料回答，不许使用资料之外的知识，不许编造地点、时间、电话、金额和流程。' +
@@ -148,7 +147,9 @@ function buildUserMessage(question, context) {
       '\n步骤: ' + c.steps +
       '\n办理信息: ' + c.info;
   });
-  return '任务卡资料：\n' + blocks.join('\n\n') +
+  /* 本地一张卡都没匹配上时也要照常问模型：由它判断「无关」还是「资料没收录」 */
+  var material = blocks.length ? blocks.join('\n\n') : '（没有匹配的任务卡资料）';
+  return '任务卡资料：\n' + material +
     '\n\n用户问题：' + question +
     '\n\n请只输出 JSON。';
 }
@@ -245,9 +246,6 @@ async function answer(payload, ip) {
 
     var input = normalizePayload(payload);
     if (!input) return miss();
-
-    /* 前端没带来任何任务卡时，资料为空，模型按规则也只能说未命中，直接省掉一次调用 */
-    if (!input.context.length) return miss();
 
     return await callModel(input.question, input.context);
   } catch (e) {
