@@ -797,8 +797,9 @@ async function main() {
   if (dr.clipped || dr.overflow > 0) {
     failures.push({ vp: 390, route: 'drawer', issues: ['抽屉副标题被裁切'], detail: dr });
   }
-  if (Math.abs(dr.footGap - 24) > 2) {
-    failures.push({ vp: 390, route: 'drawer-foot', issues: ['显示/主题设置未贴住抽屉底部'], detail: dr });
+  /* 期望底部留白 = space-5(24) + 底部导航条(56)，让设置项避开导航条 */
+  if (Math.abs(dr.footGap - 80) > 2) {
+    failures.push({ vp: 390, route: 'drawer-foot', issues: ['显示/主题设置未避开底部导航条'], detail: dr });
   }
 
   // 兜底页推荐

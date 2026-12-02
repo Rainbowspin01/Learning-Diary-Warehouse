@@ -1079,6 +1079,13 @@ html.reduce-motion .tour-caption { transition: none !important; }
 .bottom-nav a:hover { background: var(--color-surface); }
 .bottom-nav a[aria-current="page"] { color: var(--color-primary); background: var(--color-highlight); }
 main { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+/* 不支持语音时的顶部提示条：5 秒后自动移除，不长期占用视野 */
+.speech-note {
+  margin-top: var(--space-3); padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm); line-height: var(--line-height); color: var(--color-text);
+  background: var(--color-surface); border-left: var(--accent-width) solid var(--color-primary);
+  border-radius: var(--radius-sm);
+}
 .tour-caption { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
 body.has-caption main { padding-bottom: calc(64px + 56px + var(--space-5) + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 820px) {
@@ -1227,7 +1234,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     width: var(--sidebar-width-mobile);
     max-width: none;
     padding-top: calc(var(--space-5) + var(--safe-top));
-    padding-bottom: calc(var(--space-5) + var(--safe-bottom));
+    padding-bottom: calc(var(--space-5) + 56px + var(--safe-bottom));
     padding-left: calc(var(--space-4) + var(--safe-left));
     padding-right: var(--space-4);
   }
@@ -3401,6 +3408,22 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     if (location.hash === hash) { route(); } else { location.hash = hash; }
   }
 
+  var speechNoteShown = false;
+  /* 浏览器不支持语音时提示一次：5 秒后自动移除，不长期挡视野 */
+  function showSpeechNote() {
+    if (!main) return;
+    speechNoteShown = true;
+    var p = document.createElement('p');
+    p.className = 'speech-note';
+    p.setAttribute('role', 'status');
+    p.textContent = T('当前浏览器不支持语音朗读，已切换为文字导览；如需语音，请用 Chrome、Edge 或 Safari 打开。',
+      'This browser cannot read text aloud, so the tour is text only. For voice, open the site in Chrome, Edge or Safari.');
+    main.insertBefore(p, main.firstChild);
+    setTimeout(function () {
+      if (p.parentNode) p.parentNode.removeChild(p);
+    }, 5000);
+  }
+
   function route() {
     stopSpeech();
     stopVoiceInput();
@@ -3447,6 +3470,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 
     main.innerHTML = html;
     if (tourBtn) tourBtn.hidden = false;
+    if (!speechOK && !speechNoteShown) showSpeechNote();
     syncSpeech();
     syncTour();
     tourRefreshList();
@@ -3814,6 +3838,9 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     menuBtn.setAttribute('aria-expanded', 'true');
     menuBtn.setAttribute('aria-label', T('关闭菜单', 'Close menu'));
     sidebarMask.hidden = false;
+    /* 抽屉打开时收起悬浮按钮，避免遮挡底部的显示设置与主题设置 */
+    var fab = document.getElementById('ask-fab');
+    if (fab) fab.classList.add('is-hidden');
     var f = sidebarFocusables();
     if (f.length) f[0].focus();
   }
@@ -3823,6 +3850,9 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.setAttribute('aria-label', T('打开菜单', 'Open menu'));
     sidebarMask.hidden = true;
+    var fab = document.getElementById('ask-fab');
+    if (fab) fab.classList.remove('is-hidden');
+    queueFab();
     menuBtn.focus();
   }
   /* 焦点锁定：Tab / Shift+Tab 在抽屉内循环 */
