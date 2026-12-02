@@ -2317,12 +2317,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   /* 单条朗读：只读这一条回答，并给该段铺高亮 */
   function readAnswer(i) {
     var e = askHistory[i];
-    if (!e) return;
-    if (!speechOK) {
-      speak(e.answer, null, true);
-      setStatus(T('此浏览器不支持语音朗读，已改为文字显示', 'This browser cannot speak, showing the text instead'));
-      return;
-    }
+    if (!e || !speechOK) return;
     var node = main.querySelector('[data-say-body="' + i + '"]');
     stopSpeech();
     if (!node) { speak(e.answer); return; }
@@ -2403,8 +2398,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     if (tourBtn) {
       tourBtn.classList.toggle('is-on', tourOn);
       tourBtn.setAttribute('aria-pressed', String(tourOn));
-      tourBtn.textContent = tourOn ? T('导览中', 'Tour on')
-        : (speechOK ? T('语音导览', 'Voice tour') : T('文字导览', 'Text tour'));
+      tourBtn.textContent = tourOn ? T('导览中', 'Tour on') : T('语音导览', 'Voice tour');
     }
     if (tourStopBtn) tourStopBtn.hidden = !(tourOn && speechOK);
   }
@@ -2631,11 +2625,6 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     }
     syncTour();
     if (silent) return;
-    if (!speechOK && tourOn) {
-      speak(T('文字导览已开启。此浏览器不支持语音朗读，触碰卡片可看文字说明，连点两下打开。',
-        'Text tour on. This browser does not support speech, so descriptions appear as text. Touch a card to read it, double tap to open.'));
-      return;
-    }
     speak(tourOn
       ? T('导览已开启。触碰任意卡片听介绍，连点两下打开。', 'Tour on. Touch any card to hear it. Double tap to open.')
       : T('导览已关闭。', 'Tour off.'));
@@ -3416,8 +3405,8 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     var p = document.createElement('p');
     p.className = 'speech-note';
     p.setAttribute('role', 'status');
-    p.textContent = T('当前浏览器不支持语音朗读，已切换为文字导览；如需语音，请用 Chrome、Edge 或 Safari 打开。',
-      'This browser cannot read text aloud, so the tour is text only. For voice, open the site in Chrome, Edge or Safari.');
+    p.textContent = T('当前浏览器不支持语音朗读，语音导览暂不可用；如需使用，请用 Chrome、Edge 或 Safari 打开。',
+      'This browser cannot read text aloud, so the voice tour is unavailable. For voice, open the site in Chrome, Edge or Safari.');
     main.insertBefore(p, main.firstChild);
     setTimeout(function () {
       if (p.parentNode) p.parentNode.removeChild(p);
@@ -3469,7 +3458,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     }
 
     main.innerHTML = html;
-    if (tourBtn) tourBtn.hidden = false;
+    if (tourBtn) tourBtn.hidden = !speechOK;
     if (!speechOK && !speechNoteShown) showSpeechNote();
     syncSpeech();
     syncTour();
