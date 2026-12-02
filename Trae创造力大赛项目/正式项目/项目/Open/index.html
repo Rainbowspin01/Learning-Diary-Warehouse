@@ -526,6 +526,8 @@ html.reduce-motion .voice-hint-dot { animation: none; opacity: 0.6; }
 
 /* 对话记录：最新的在最上面 */
 .ask-log { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+/* 问灯塔下方：清空问答记录 */
+.ask-tools { display: flex; justify-content: flex-end; margin-top: var(--space-3); }
 .ask-empty { font-size: var(--text-sm); color: var(--color-text-muted); }
 .qa-item { display: grid; gap: var(--space-2); }
 /* 用户提问：卡片上方独立一行，右对齐浅米底气泡 */
@@ -2220,11 +2222,11 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     /* 与入学办事无关：明确拒绝回答，不给最接近的任务卡，避免误导 */
     if (e.offtopic) {
       return '<div class="qa-item">' + ask +
-        '<article class="qa-card" data-speak="' + esc(T('这个问题无法回答。你问：' + e.q + '。灯塔助手只回答入学办事相关的问题。',
-          'This question cannot be answered. You asked: ' + e.q + '. The Lighthouse Assistant only answers campus onboarding questions.')) + '">' + idBar +
+        '<article class="qa-card" data-speak="' + esc(T('这个问题无法回答。你问：' + e.q + '。灯塔助手主要回答入学办事相关的问题。',
+          'This question cannot be answered. You asked: ' + e.q + '. The Lighthouse Assistant mainly answers campus onboarding questions.')) + '">' + idBar +
         '<p class="qa-miss-label">' + esc(T('这个问题无法回答', 'This question cannot be answered')) + '</p>' +
-        '<p class="qa-miss">' + esc(T('灯塔助手只回答入学办事相关的问题，比如报到、宿舍、缴费、选课、求助渠道。你可以换个问法，或直接看下面的常见问题。',
-          'The Lighthouse Assistant only answers campus onboarding questions, such as check-in, dorms, fees, courses and getting help. Try rephrasing, or look at the common questions below.')) + '</p>' +
+        '<p class="qa-miss">' + esc(T('灯塔助手主要回答入学办事的问题，比如报到、宿舍、缴费、选课、求助渠道，也能陪你说两句问候和天气。其他内容就先不答了，换个问法试试，或直接看下面的常见问题。',
+          'The Lighthouse Assistant mainly answers campus onboarding questions such as check-in, dorms, fees, courses and getting help, and can also handle simple greetings and weather small talk. Anything else is out of scope for now. Try rephrasing, or look at the common questions below.')) + '</p>' +
         '</article></div>';
     }
     var recs = suggestTasks(e.q, 2).map(function (id) {
@@ -3032,14 +3034,14 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
         '<span class="assistant-name">' + esc(T('灯塔助手', 'Lighthouse Assistant')) + '</span>' +
         '<span class="ai-badge">' + esc(T('AI 智能问答', 'AI Q&A')) + '</span></div>' +
       askFormHtml('faq') +
+      '<div class="ask-tools">' +
+        '<button type="button" class="btn btn-secondary" id="clear-ask">' + esc(T('清空问答记录', 'Clear Q&A history')) + '</button>' +
+      '</div>' +
       '<div class="ask-log" id="ask-log"></div>' +
       '<p class="sr-only" id="ask-live" aria-live="polite"></p>' +
       '<h2 class="home-nav-label">' + esc(T('大家常问', 'Frequently asked')) + '</h2>' +
       '<div class="faq-list">' +
       FAQ.map(function (f) { return faqBlock(f, false); }).join('') +
-      '</div>' +
-      '<div class="stack stack-tight">' +
-        '<button type="button" class="btn btn-secondary btn-block" id="clear-ask">' + esc(T('清空问答记录', 'Clear Q&A history')) + '</button>' +
       '</div>';
   }
 
