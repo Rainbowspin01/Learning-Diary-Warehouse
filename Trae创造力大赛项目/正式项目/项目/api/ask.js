@@ -7,12 +7,14 @@
  * - 无状态：不建数据库、不落盘、不写任何日志、不缓存请求内容；函数结束即丢。
  * - 只要不是 200 + hit:true，就一律返回 200 + { hit:false, answer:'', sourceTaskId:null }，
  *   让前端走自己的兜底，调用方永远不会收到 5xx。
+ * - 唯一的例外是「与入学办事无关」的问题：额外带 offtopic:true，前端据此显示「无法回答」；
+ *   未命中、超时、上游异常都不带 offtopic，仍按普通兜底处理。
  * - 密钥只从环境变量读取，只出现在服务端请求头里，不会写进代码，也不会回传给前端。
  *
  * 环境变量：
  *   AI_API_KEY   必填，模型服务的密钥
- *   AI_BASE_URL  可选，OpenAI 兼容端点，默认 https://generativelanguage.googleapis.com/v1beta/openai/
- *   AI_MODEL     可选，默认 gemini-2.5-flash
+ *   AI_BASE_URL  可选，OpenAI 兼容端点，默认 https://api.deepseek.com/v1
+ *   AI_MODEL     可选，默认 deepseek-chat
  *
  * 同时适配 Vercel（module.exports = (req, res)）与 Netlify（module.exports.handler = (event)）。
  */
@@ -21,8 +23,8 @@
 /* 常量                                                                */
 /* ------------------------------------------------------------------ */
 
-var DEFAULT_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai/';
-var DEFAULT_MODEL = 'gemini-2.5-flash';
+var DEFAULT_BASE_URL = 'https://api.deepseek.com/v1';
+var DEFAULT_MODEL = 'deepseek-chat';
 
 var TIMEOUT_MS = 15000;      // 上游超时 15 秒
 var TEMPERATURE = 0.2;
@@ -42,17 +44,22 @@ var RATE_WINDOW_MS = 60000;
  */
 var CORS_ORIGIN = '*';
 
-var SYSTEM_PROMPT = '你是「灯塔」应用里的灯塔助手，只回答残障大学新生入学办事的问题。' +
+var SYSTEM_PROMPT = '你是「灯塔」应用里的灯塔助手，只回答大学新生入学办事的问题。' +
   '你只能依据下方提供的任务卡资料回答，不许使用资料之外的知识，不许编造地点、时间、电话、金额和流程。' +
   '回答规则：1) 资料里有答案时，用简短口语化的中文回答，先给结论，再给关键步骤，不超过 200 字，并返回你依据的任务卡 id；' +
-  '2) 资料里没有或不足以确认时，明确返回未命中，不要猜测、不要凑答案；' +
-  '3) 与入学办事无关的问题（闲聊、写作业、写代码等）返回未命中；' +
+  '2) 与入学办事无关的问题（闲聊、写作业、写代码、问天气等）不属于可回答范围：hit 返回 false、offtopic 返回 true，不要作答；' +
+  '3) 与入学办事有关、但资料里没有或不足以确认时：hit 返回 false、offtopic 返回 false，明确未命中，不要猜测、不要凑答案；' +
   '4) 语气平和尊重，不使用同情、怜悯的表述。' +
-  '只输出 JSON：{ hit, answer, sourceTaskId}，不要输出任何其他文字。';
+  '只输出 JSON：{ hit, answer, sourceTaskId, offtopic }，不要输出任何其他文字。';
 
 /* 任何失败路径共享的固定响应；每次返回新对象，避免被调用方改动后污染后续请求 */
 function miss() {
   return { hit: false, answer: '', sourceTaskId: null };
+}
+
+/* 与入学办事无关的问题：显式标记，前端据此显示「无法回答」，不套兜底任务卡 */
+function offTopic() {
+  return { hit: false, answer: '', sourceTaskId: null, offtopic: true };
 }
 
 /* ------------------------------------------------------------------ */
@@ -172,6 +179,9 @@ function extractJson(text) {
 function normalizeAnswer(raw, context) {
   if (!raw || typeof raw !== 'object') return miss();
 
+  /* 只有模型显式标注 offtopic 时才认，避免把普通未命中误判成「无法回答」 */
+  if (raw.hit !== true && raw.offtopic === true) return offTopic();
+
   var answer = typeof raw.answer === 'string' ? raw.answer.trim() : '';
   if (raw.hit !== true || !answer) return miss();
 
@@ -226,7 +236,7 @@ async function callModel(question, context) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 核心：任何输入都只会得到 hit:true 或固定的未命中结构                  */
+/* 核心：任何输入都只会得到 hit:true、offtopic:true 或固定的未命中结构        */
 /* ------------------------------------------------------------------ */
 
 async function answer(payload, ip) {

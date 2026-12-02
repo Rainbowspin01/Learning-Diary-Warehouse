@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="format-detection" content="telephone=no">
-<meta name="description" content="灯塔 Lighthouse —— 面向视障与低视力新生的校园事务助手原型，离线可用，示范数据。">
+<meta name="description" content="灯塔 Lighthouse —— 从视障新生的真实困境出发，为全体新生设计的校园事务助手原型，离线可用，示范数据。">
 <title>灯塔</title>
 <style>
 :root {
@@ -233,8 +233,8 @@ a { color: var(--color-primary); }
   display: inline-flex; align-items: center; gap: var(--space-2); flex: none;
   min-height: var(--touch-target); min-width: var(--touch-target-min);
   font-size: var(--text-lg); font-weight: var(--weight-bold); color: var(--color-page-text); text-decoration: none;
+  cursor: default;
 }
-.brand:hover { text-decoration: underline; }
 .brand-mark { flex: none; color: var(--color-primary); }
 .settings-link {
   display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-2);
@@ -951,6 +951,175 @@ html.reduce-motion .tour-caption { transition: none !important; }
   .text-input.is-filled { animation: none !important; }
 }
 
+/* 移动端助手：悬浮按钮 + 底部浮层 */
+.ask-fab { display: none; }
+.ask-sheet-close { display: none; }
+@media (max-width: 820px) {
+  .ask-fab {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--space-1);
+    position: fixed; right: var(--space-4); bottom: calc(64px + var(--space-4) + env(safe-area-inset-bottom, 0px));
+    z-index: 56; min-width: 56px; min-height: 56px; padding: 0 var(--space-4);
+    font: inherit; font-size: var(--text-sm); font-weight: var(--weight-bold);
+    color: var(--color-on-primary); background: var(--color-primary);
+    border: var(--border-width) solid var(--color-primary); border-radius: var(--radius-pill);
+    box-shadow: var(--card-shadow-raised); cursor: pointer;
+    transition: opacity 150ms ease-out;
+  }
+  .ask-fab:active { transform: scale(0.96); }
+  .ask-fab.is-hidden { opacity: 0; pointer-events: none; }
+  .slot-ask {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 57;
+    visibility: hidden; transform: translateY(100%);
+    transition: transform 220ms ease-out;
+  }
+  .slot-ask.open { visibility: visible; transform: none; }
+  .slot-ask .ask-card {
+    margin: 0; border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    max-height: 74vh; overflow-y: auto;
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom, 0px));
+  }
+  .ask-sheet-close {
+    display: inline-flex; align-items: center; justify-content: center;
+    position: absolute; top: var(--space-2); right: var(--space-2);
+    width: var(--touch-target); height: var(--touch-target);
+    font: inherit; font-size: var(--text-lg); line-height: var(--line-height-heading);
+    color: var(--color-text-muted); background: var(--color-surface);
+    border: var(--border-width) solid var(--border-strong); border-radius: 50%; cursor: pointer;
+  }
+  html.reduce-motion .ask-fab, html.reduce-motion .slot-ask { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ask-fab, .slot-ask { transition: none; }
+}
+/* 小屏（≤360）间距与换行 */
+@media (max-width: 360px) {
+  .home-entry { padding: var(--space-3); gap: var(--space-3); }
+  .ask-chip { white-space: normal; }
+  .next-card, .progress-card { padding: var(--space-3); }
+  .bottom-nav a { font-size: 11px; }
+}
+/* 卡片规范：主任务卡 / 信息卡 / 导航卡 / AI 助手卡 */
+:root {
+  --card-radius: var(--radius-lg);
+  --card-border: var(--border-width) solid var(--border-subtle);
+  --card-shadow: 0 1px 2px rgba(26, 23, 20, 0.06);
+  --card-shadow-raised: 0 2px 8px rgba(26, 23, 20, 0.10);
+}
+.card {
+  border-radius: var(--card-radius); border: var(--card-border);
+  background: var(--color-card); box-shadow: var(--card-shadow);
+}
+.card--action { border: var(--border-width-strong) solid var(--color-primary); box-shadow: var(--card-shadow-raised); }
+.card--info { border: var(--border-width) solid var(--border-strong); box-shadow: none; }
+.card--nav { border: var(--border-width) solid var(--border-strong); cursor: pointer; }
+.card--nav:hover { border-color: var(--color-accent); }
+.card--ai { border: var(--border-width) solid var(--color-highlight); box-shadow: none; }
+/* 状态与元信息：图标 + 文字，不只靠颜色 */
+.meta-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-2); }
+.meta-chip {
+  display: inline-flex; align-items: center; gap: var(--space-1);
+  padding: 4px var(--space-2);
+  font-size: var(--text-xs); font-weight: var(--weight-bold);
+  color: var(--color-text-muted); background: var(--color-surface);
+  border-radius: var(--radius-pill);
+}
+.meta-chip--urgent { color: var(--color-on-primary); background: var(--color-danger); }
+.state-ico {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 18px; height: 18px; flex: 0 0 auto; border-radius: 50%;
+  font-size: var(--text-xs); font-weight: var(--weight-bold);
+  color: var(--color-on-primary); background: var(--color-primary);
+}
+.qa-state {
+  display: flex; align-items: flex-start; gap: var(--space-2);
+  margin-top: var(--space-2); padding: var(--space-2) var(--space-3);
+  font-size: var(--text-sm); line-height: var(--line-height); color: var(--color-text);
+  background: var(--color-surface); border-radius: var(--radius-sm);
+}
+.qa-state--warn { border-left: var(--accent-width) solid var(--color-warning); }
+.qa-state--warn .state-ico { background: var(--color-warning); }
+/* P0 首屏收敛与双栏 */
+.hero { --hero-height: 88px; max-width: 300px; margin-left: auto; margin-right: auto; }
+.home-grid { display: flex; flex-direction: column; gap: var(--space-4); }
+.home-main, .home-side { display: contents; }
+.home-grid .home-nav { margin-top: 0; }
+.slot-progress { order: 1; }
+.slot-next { order: 2; }
+.slot-primary { order: 3; }
+.slot-ask { order: 4; }
+.slot-faq { order: 5; }
+.slot-stages { order: 6; }
+.slot-help { order: 7; }
+@media (min-width: 820px) {
+  .home-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: var(--space-5); }
+  .home-main, .home-side { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+  .home-side { position: sticky; top: calc(var(--space-5) + 56px); }
+  .home-main > *, .home-side > * { min-width: 0; }
+  .slot-progress, .slot-next, .slot-primary, .slot-ask, .slot-faq, .slot-stages, .slot-help { order: 0; }
+  .home-side .ask-card, .home-side .progress-card, .home-side .next-card { margin-top: 0; }
+}
+
+/* 桌面主导航 / 移动底部导航 */
+.top-nav { display: none; }
+.bottom-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 55;
+  display: grid; grid-template-columns: repeat(4, 1fr);
+  background: var(--color-card); border-top: var(--border-width) solid var(--border-subtle);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.bottom-nav a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 2px; min-height: 56px; padding: var(--space-1) var(--space-2);
+  font-size: var(--text-xs); font-weight: var(--weight-semibold);
+  color: var(--color-text-muted); text-decoration: none;
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+.bottom-nav a:hover { background: var(--color-surface); }
+.bottom-nav a[aria-current="page"] { color: var(--color-primary); background: var(--color-highlight); }
+main { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }
+.tour-caption { bottom: calc(56px + env(safe-area-inset-bottom, 0px)); }
+body.has-caption main { padding-bottom: calc(64px + 56px + var(--space-5) + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 820px) {
+  .bottom-nav { display: none; }
+  .ask-fab { display: none; }
+  .slot-ask { position: static; visibility: visible; transform: none; }
+  main { padding-bottom: 0; }
+  .wrap { max-width: 1120px; }
+  .tour-caption { bottom: 0; }
+  .top-nav { display: flex; align-items: center; gap: var(--space-1); margin-left: var(--space-5); }
+  .top-nav a {
+    display: inline-flex; align-items: center; min-height: var(--touch-target); padding: 0 var(--space-3);
+    border-radius: var(--radius-pill); font-size: var(--text-sm); font-weight: var(--weight-bold);
+    color: var(--color-text-muted); text-decoration: none;
+    transition: background-color 150ms ease-out, color 150ms ease-out;
+  }
+  .top-nav a:hover { background: var(--color-surface); color: var(--color-primary); }
+  .top-nav a[aria-current="page"] { color: var(--color-on-primary); background: var(--color-primary); }
+  .header-actions { margin-left: auto; }
+}
+/* 按钮统一状态：hover / focus / disabled / loading */
+.btn, .home-entry, .task-card, .nav-item, .qq-btn, .step-btn {
+  transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, transform 150ms ease-out;
+}
+.btn:active { transform: scale(0.98); }
+.btn[aria-busy="true"] { opacity: 0.75; cursor: progress; }
+.btn:disabled, .btn[aria-disabled="true"] { opacity: 1; }
+html.reduce-motion .btn:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { .btn:active { transform: none; } }
+/* 视障友好模式：更大的按钮与列表行高（颜色与排版令牌不变） */
+html[data-a11y="true"] {
+  --touch-target: 60px;
+  --touch-target-min: 56px;
+}
+html[data-a11y="true"] .task-card { padding: var(--space-4); }
+html[data-a11y="true"] .nav-item { min-height: 60px; }
+html[data-a11y="true"] .step-btn { min-height: 60px; }
+/* 定位句：与页脚小字同一档字号 */
+.positioning-note {
+  margin-top: var(--space-3);
+  font-size: var(--text-sm); line-height: var(--line-height);
+  color: var(--color-page-muted);
+}
 /* 触碰语音导览：正在朗读的元素描边 + 底部字幕条 */
 .is-tour-reading { outline: 3px solid var(--color-accent); outline-offset: 2px; border-radius: var(--radius-sm); }
 .tour-caption {
@@ -1087,7 +1256,6 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   .task-card:hover, .home-entry:hover { background: var(--color-card); border-color: var(--border-strong); }
   .btn-secondary:hover, .btn-danger:hover { background: var(--color-card); }
   .header-btn:hover, .voice-btn:hover, .qq-btn:hover, .sidebar-home:hover { background: var(--color-card); }
-  .brand:hover { text-decoration: none; }
 }
 
 /* 移动端浏览器地址栏收起时的高度变化：避免底部元素被截断 */
@@ -1107,10 +1275,16 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 </defs></svg>
 
 <header class="wrap site-header">
-  <a class="brand" href="#/home">
+  <div class="brand">
     <svg class="brand-mark" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21h6M10 21V11l-4 3 2-7 4-2 4 2 2 7-4-3v10"/></svg>
     <span data-en="Lighthouse">灯塔</span>
-  </a>
+  </div>
+  <nav class="top-nav" aria-label="主导航">
+    <a href="#/home" data-nav="home" data-en="Home">首页</a>
+    <a href="#/tasks" data-nav="tasks" data-en="Tasks">任务</a>
+    <a href="#/faq" data-nav="faq" data-en="Q&amp;A">问答</a>
+    <a href="#/help" data-nav="help" data-en="Help">求助</a>
+  </nav>
   <div class="header-actions">
     <button type="button" class="btn btn-secondary header-btn" id="tour-btn" hidden aria-pressed="false" data-en="Voice tour" data-aria-en="Touch voice tour">语音导览</button>
     <button type="button" class="btn btn-secondary header-btn icon-only" id="tour-stop-btn" hidden aria-label="停止朗读" data-aria-en="Stop reading">
@@ -1207,7 +1381,53 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   var QQ_LABELS = ['要带什么', '在哪里办', '什么时候办', '有问题找谁', '第一步是什么', '原文怎么说'];
   var QQ_LABELS_ZH = QQ_LABELS.slice();
   var QQ_LABELS_EN = ['What to bring', 'Where to go', 'When', 'Who to ask', 'What is the first step', 'Original wording'];
-  var DEFAULTS = { fontScale: 1, contrast: 'standard', motion: 'system', lang: 'zh', lineHeight: 'standard', themeMode: 'light', lightBase: 'cream', darkBase: 'black', rate: 1, tour: false, tourMode: 'safe', caption: true };
+  var DEFAULTS = { fontScale: 1, contrast: 'standard', motion: 'system', lang: 'zh', lineHeight: 'standard', themeMode: 'light', lightBase: 'cream', darkBase: 'black', rate: 1, tour: false, tourMode: 'safe', caption: true, a11y: false, a11yPrev: null };
+
+  /* 视障友好模式的四项联动：开启时快照、关闭时还原；用户中途手改的项目不被覆盖 */
+  var A11Y_PRESET = { tour: true, caption: true, fontScale: 1.15, lineHeight: 'loose' };
+
+  function setA11y(on) {
+    if (on) {
+      if (settings.a11y !== true && !settings.a11yPrev) {
+        settings.a11yPrev = {
+          tour: settings.tour,
+          caption: settings.caption,
+          fontScale: settings.fontScale,
+          lineHeight: settings.lineHeight
+        };
+      }
+      settings.a11y = true;
+      settings.tour = A11Y_PRESET.tour;
+      settings.caption = A11Y_PRESET.caption;
+      settings.fontScale = A11Y_PRESET.fontScale;
+      settings.lineHeight = A11Y_PRESET.lineHeight;
+      store(STORE_KEY, settings);
+      applySettings();
+      tourOn = true;
+      syncTour();
+      tourRefreshList();
+    } else {
+      settings.a11y = false;
+      var prev = settings.a11yPrev;
+      if (prev) {
+        settings.tour = prev.tour === true;
+        settings.caption = prev.caption !== false;
+        settings.fontScale = parseFloat(prev.fontScale) || 1;
+        settings.lineHeight = prev.lineHeight === 'loose' ? 'loose' : 'standard';
+        settings.a11yPrev = null;
+      }
+      store(STORE_KEY, settings);
+      applySettings();
+      tourOn = settings.tour === true;
+      syncTour();
+      tourRefreshList();
+    }
+    var onRadio = main.querySelector('input[name="a11y"][value="' + (settings.a11y ? 'true' : 'false') + '"]');
+    if (onRadio) onRadio.checked = true;
+    setStatus(settings.a11y
+      ? T('视障友好模式已开启', 'Low-vision mode is on')
+      : T('视障友好模式已关闭', 'Low-vision mode is off'));
+  }
 
   var LIGHT_BASES = [
     { key: 'cream', name: '米白', page: '#FFFBEB', surface: '#F7EFDA' },
@@ -1603,7 +1823,27 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   }
 
   /* 运行状态 */
-  var settings = Object.assign({}, DEFAULTS, load(STORE_KEY, {}));
+  var savedSettings = load(STORE_KEY, {});
+  var settings = Object.assign({}, DEFAULTS, savedSettings);
+
+  /* 老版本迁移：此前登记过「视障」的用户，默认帮他打开视障友好模式；其余保持标准模式。
+     本地已有的选择数据不清除，只读一次做判断。 */
+  (function migrateA11y() {
+    if (Object.prototype.hasOwnProperty.call(savedSettings, 'a11y')) return;
+    var legacy = savedSettings.audience || savedSettings.need || savedSettings.requirement || '';
+    var profile = load('qingxing.profile.v1', null);
+    if (profile && typeof profile === 'object') {
+      legacy = legacy || profile.audience || profile.need || '';
+    }
+    if (/视障|低视力|全盲|blind|low[- ]?vision/i.test(String(legacy))) {
+      settings.a11y = true;
+      settings.tour = true;
+      settings.caption = true;
+      settings.fontScale = parseFloat(settings.fontScale) > 1 ? settings.fontScale : 1.15;
+      settings.lineHeight = 'loose';
+    }
+    store(STORE_KEY, settings);
+  })();
   var doneMap = load(DONE_KEY, {});
   var seenMap = load(SEEN_KEY, {});
   var scrollGroup = null;
@@ -1658,6 +1898,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     root.setAttribute('data-contrast', settings.contrast === 'high' ? 'high' : 'standard');
     root.classList.toggle('reduce-motion', settings.motion === 'reduce');
     root.style.setProperty('--line-height', settings.lineHeight === 'loose' ? '1.9' : '1.7');
+    root.setAttribute('data-a11y', settings.a11y === true ? 'true' : 'false');
     applyTheme();
     applyLanguage();
   }
@@ -1831,6 +2072,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
      onWaiting 只在真正要请求后端时回调一次，本地秒答不会闪等待动画。
      ============================================================ */
   var MIN_ASK_SCORE = 10;
+  var askOffline = false; /* 上一次问答是否因断网 / 超时失败 */
   var ASK_TIMEOUT = 16000;
   var ASK_ENDPOINT = '/api/ask';
   var askHistory = (function () {
@@ -1841,6 +2083,8 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   var askToken = 0;
 
   function askMiss() { return { answer: '', taskId: '', hit: false }; }
+  /* 后端明确判定「与入学办事无关」时才返回，界面显示无法回答，不套兜底任务卡 */
+  function askOffTopic() { return { answer: '', taskId: '', hit: false, offtopic: true }; }
 
   /* 本地匹配：可信时返回结果，否则返回 null，交给后端 */
   function askLocal(q) {
@@ -1902,12 +2146,15 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       if (!resp || !resp.ok) return askMiss();
       return resp.json();
     }).then(function (data) {
-      if (!data || data.hit !== true) return askMiss();
+      if (!data) return askMiss();
+      askOffline = false; /* 拿到响应就说明网络是通的，无关问题不该带上「离线」提示 */
+      if (data.hit !== true) return data.offtopic === true ? askOffTopic() : askMiss();
       var answer = typeof data.answer === 'string' ? data.answer.trim() : '';
       if (!answer) return askMiss();
       var id = typeof data.sourceTaskId === 'string' ? data.sourceTaskId : '';
       return { answer: answer, taskId: TASKS[id] ? id : '', hit: true };
     }).catch(function () {
+      askOffline = true;
       return askMiss();
     }).then(function (r) {
       window.clearTimeout(timer);
@@ -1970,6 +2217,16 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
         '<button type="button" class="qa-read" data-say="' + i + '">' + esc(T('朗读这条', 'Read this one')) + '</button>' +
         '</article></div>';
     }
+    /* 与入学办事无关：明确拒绝回答，不给最接近的任务卡，避免误导 */
+    if (e.offtopic) {
+      return '<div class="qa-item">' + ask +
+        '<article class="qa-card" data-speak="' + esc(T('这个问题无法回答。你问：' + e.q + '。灯塔助手只回答入学办事相关的问题。',
+          'This question cannot be answered. You asked: ' + e.q + '. The Lighthouse Assistant only answers campus onboarding questions.')) + '">' + idBar +
+        '<p class="qa-miss-label">' + esc(T('这个问题无法回答', 'This question cannot be answered')) + '</p>' +
+        '<p class="qa-miss">' + esc(T('灯塔助手只回答入学办事相关的问题，比如报到、宿舍、缴费、选课、求助渠道。你可以换个问法，或直接看下面的常见问题。',
+          'The Lighthouse Assistant only answers campus onboarding questions, such as check-in, dorms, fees, courses and getting help. Try rephrasing, or look at the common questions below.')) + '</p>' +
+        '</article></div>';
+    }
     var recs = suggestTasks(e.q, 2).map(function (id) {
       var rt = loc(id);
       return '<li><a class="qa-rec" href="#/task/' + id + '">' +
@@ -1980,6 +2237,8 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       '<article class="qa-card" data-speak="' + esc(T('没有找到完全对应的资料。你问：' + e.q + '。下面是最接近的两张任务卡，也可以一键求助。',
         'No exact match. You asked: ' + e.q + '. The two closest task cards are below.')) + '">' + idBar +
       '<p class="qa-miss-label">' + esc(T('资料里暂时没有这条', 'Not in the materials yet')) + '</p>' +
+      (e.offline ? '<p class="qa-state qa-state--warn"><span class="state-ico" aria-hidden="true">!</span>' +
+        esc(T('当前离线或网络超时：已改用本机资料，功能仍可正常使用。', 'Offline or timed out. Local materials are still available.')) + '</p>' : '') +
       '<p class="qa-miss">' + esc(T('问答库和任务卡里都没有直接对应的内容。下面是最接近的两张卡，也可以直接找学校问。',
         'Neither the Q&A nor the task cards cover this directly. The two closest cards are below, or you can contact the school.')) + '</p>' +
       '<ul class="qa-recs">' + recs + '</ul>' +
@@ -2020,7 +2279,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     function settle(r) {
       if (token !== askToken) return;
       pendingAsk = '';
-      askHistory.unshift({ q: q, answer: r.answer, taskId: r.taskId, hit: r.hit });
+      askHistory.unshift({ q: q, answer: r.answer, taskId: r.taskId, hit: r.hit, offtopic: r.offtopic === true, offline: askOffline && !r.hit && !r.offtopic });
       if (askHistory.length > 30) askHistory = askHistory.slice(0, 30);
       store(ASK_KEY, askHistory);
       renderAskLog();
@@ -2030,17 +2289,20 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       if (live) {
         live.textContent = r.hit
           ? T('找到回答：', 'Answer: ') + r.answer
-          : T('没有找到直接对应的内容，已给出最接近的任务卡', 'No direct match. Closest task cards shown.');
+          : (r.offtopic
+            ? T('这个问题无法回答，灯塔助手只回答入学办事相关的问题', 'This question cannot be answered. The assistant only answers campus onboarding questions.')
+            : T('没有找到直接对应的内容，已给出最接近的任务卡', 'No direct match. Closest task cards shown.'));
       }
       setStatus(r.hit ? T('已给出回答', 'Answer ready')
-        : T('没有直接匹配，已给出最接近的任务卡', 'No direct match. Closest task cards shown.'));
+        : (r.offtopic ? T('这个问题无法回答', 'This question cannot be answered')
+          : T('没有直接匹配，已给出最接近的任务卡', 'No direct match. Closest task cards shown.')));
     }
 
     function fail() {
       if (token === askToken) settle(askMiss());
     }
 
-    askQuestion(q, showWaiting).then(settle).catch(fail);
+    return askQuestion(q, showWaiting).then(settle).catch(fail).then(function () { return true; });
   }
 
   /* 单条朗读：只读这一条回答，并给该段铺高亮 */
@@ -2060,9 +2322,9 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     var inputId = isHome ? 'hq' : 'fq';
     var formId = isHome ? 'home-ask-form' : 'faq-form';
     return '<form class="ask-form" id="' + formId + '" role="search" data-speak="' +
-      esc(T('提问输入区。输入你的问题，可以语音输入，然后点问一下。',
+      esc(T('提问输入区。输入你的问题，可以语音输入，然后点问灯塔。',
         'Question box. Type your question, use voice input, then choose Ask.')) + '">' +
-      '<label class="sr-only" for="' + inputId + '">' + esc(T('输入你的问题', 'Type your question')) + '</label>' +
+      '<label class="field-label" for="' + inputId + '">' + esc(T('输入你的问题', 'Type your question')) + '</label>' +
       '<div class="input-wrap">' +
         '<input class="text-input" id="' + inputId + '" name="' + inputId + '" type="text" maxlength="200" autocomplete="off" ' +
           'placeholder="' + esc(isHome ? T('例如：校园卡在哪领？', 'For example: where do I collect my campus card?') : T('例如：宿舍设施坏了找谁', 'For example: who do I tell about a broken dorm facility?')) + '" ' +
@@ -2072,7 +2334,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       voiceHintHtml() +
       '<p class="error-bar" id="' + inputId + '-error" hidden><span aria-hidden="true">⚠</span><span>' + esc(T('请先输入你的问题', 'Please enter your question first')) + '</span></p>' +
       '<p class="help" id="' + inputId + '-help">' + esc(T('用一句话说清要办的事，最多 200 字。', 'One sentence, up to 200 characters.')) + '</p>' +
-      '<button type="submit" class="btn btn-primary btn-block">' + esc(T('问一下', 'Ask')) + '</button>' +
+      '<button type="submit" class="btn btn-primary btn-block" id="' + inputId + '-submit">' + esc(T('问灯塔', 'Ask Lighthouse')) + '</button>' +
       '</form>';
   }
 
@@ -2490,7 +2752,17 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     };
     r.onerror = function (ev) {
       got = true;
-      setStatus(voiceErrorText(ev && ev.error));
+      var code = ev && ev.error;
+      setStatus(voiceErrorText(code));
+      /* 权限被拒或语音不可用：降级为文字输入，把焦点交回输入框 */
+      if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+        var hint = document.getElementById(input.id + '-help');
+        if (hint) {
+          hint.textContent = T('麦克风权限被拒绝，已切换为文字输入。直接键入问题即可。',
+            'Microphone permission was denied. Text input is ready — just type your question.');
+        }
+        input.focus();
+      }
     };
     r.onend = function () {
       if (recog !== r) return;
@@ -2555,7 +2827,8 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 
   function entryCard(href, iconName, title, desc, meta, cls, attrs, asHeading, metaInline, speak) {
     var titleTag = asHeading ? 'h3' : 'p';
-    return '<a class="home-entry' + (cls ? ' ' + cls : '') + '" href="' + href + '"' +
+    var isPrimary = String(cls || '').indexOf('is-primary') >= 0;
+    return '<a class="home-entry card ' + (isPrimary ? 'card--action' : 'card--nav') + (cls ? ' ' + cls : '') + '" href="' + href + '"' +
       (speak ? ' data-speak="' + esc(speak) + '"' : '') + (attrs || '') + '>' +
       '<span class="card-icon" aria-hidden="true">' + icon(iconName) + '</span>' +
       '<div class="home-entry-body">' +
@@ -2599,7 +2872,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 
     /* 我的进度 */
     var op = overallProgress();
-    var progressHtml = '<section class="progress-card" aria-labelledby="progress-h" data-speak="' +
+    var progressHtml = '<section class="progress-card card card--info" aria-labelledby="progress-h" data-speak="' +
       esc(T('我的进度。共 ' + op.total + ' 件，已完成 ' + op.done + ' 件，完成度 ' + op.pct + '%。',
         'My progress. ' + op.done + ' of ' + op.total + ' done, ' + op.pct + ' percent.')) + '">' +
       '<h2 id="progress-h">' + esc(T('我的进度', 'My progress')) + '</h2>' +
@@ -2607,6 +2880,10 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
         '<strong>' + op.done + '</strong> / ' + op.total + esc(T(' 件', ' tasks')) + '</p>' +
       '<progress class="progress-bar" max="' + Math.max(1, op.total) + '" value="' + op.done + '" aria-describedby="progress-pct"></progress>' +
       '<p class="progress-pct" id="progress-pct">' + op.pct + '%</p>' +
+      '<p class="meta-row"><span class="meta-chip"><span class="state-ico" aria-hidden="true">' +
+        (op.total && op.done === op.total ? '✓' : '·') + '</span>' +
+        esc(op.total && op.done === op.total ? T('全部完成', 'All done') : (op.done ? T('进行中', 'In progress') : T('还没开始', 'Not started'))) +
+        '</span></p>' +
       (op.total && op.done === op.total
         ? '<p class="progress-done-text">' + esc(T('入学手续都办完啦，安心开学', 'All enrollment steps are done. Enjoy the start of term.')) + '</p>'
         : '') +
@@ -2617,12 +2894,20 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     var nextCard;
     if (nextId) {
       var nt = loc(nextId);
-      nextCard = '<section class="next-card" aria-labelledby="next-h" data-speak="' +
-        esc(T('下一件事。' + nt.title + '。' + nt.verdict + '。连点两下开始办理。',
-          'Next up. ' + nt.title + '. ' + nt.verdict + '. Double tap to start.')) + '">' +
+      var ngi = groupIndexOfTask(nextId);
+      var mins = Math.max(5, ((nt.steps || []).length || 1) * 5);
+      var urgency = ngi === 0 ? T('较紧急', 'Urgent') : ngi === 1 ? T('今天办', 'Do today') : T('一周内', 'This week');
+      var urgencyUrgent = ngi <= 1;
+      nextCard = '<section class="next-card card card--action" aria-labelledby="next-h" data-speak="' +
+        esc(T('下一件事。' + nt.title + '。' + nt.verdict + '。约 ' + mins + ' 分钟，' + urgency + '。连点两下开始办理。',
+          'Next up. ' + nt.title + '. ' + nt.verdict + '. About ' + mins + ' minutes. ' + urgency + '. Double tap to start.')) + '">' +
         '<p class="next-card-label" id="next-h">' + esc(T('下一件事', 'Next up')) + '</p>' +
         '<p class="next-card-title">' + esc(nt.title) + '</p>' +
         '<p class="next-card-desc">' + esc(nt.verdict) + '</p>' +
+        '<p class="meta-row">' +
+          '<span class="meta-chip"><span class="state-ico" aria-hidden="true">◷</span>' + esc(T('约 ' + mins + ' 分钟', 'About ' + mins + ' min')) + '</span>' +
+          '<span class="meta-chip' + (urgencyUrgent ? ' meta-chip--urgent' : '') + '"><span class="state-ico" aria-hidden="true">!</span>' + esc(urgency) + '</span>' +
+        '</p>' +
         '<a class="btn btn-primary btn-block next-card-btn" href="#/task/' + nextId + '">' +
           esc(T('去办理 ›', 'Go ›')) + '</a></section>';
     } else {
@@ -2646,11 +2931,11 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       T('宿舍设施坏了找谁', 'Who handles a broken dorm facility'),
       T('图书馆有盲文书吗', 'Does the library have braille books')
     ];
-    var askHtml = '<section class="ask-card" aria-labelledby="ask-name" data-speak="' +
+    var askHtml = '<section class="ask-card card card--ai" aria-labelledby="ask-name" data-speak="' +
       esc(T('有事直接问我。灯塔助手可以回答办事问题，输入一句或点快捷问题即可。',
         'Just ask me. The Lighthouse Assistant answers campus affairs questions.')) + '">' +
       '<div id="ask-name">' + assistantHead() + '</div>' +
-      '<p class="assistant-sub">' + esc(T('我是灯塔助手，办事问题可以直接问我', 'I am the Lighthouse Assistant. Just ask me about campus affairs.')) + '</p>' +
+      '<p class="assistant-sub">' + esc(T('我是灯塔助手。办事问题可以直接问我；需要语音导览时，在顶栏开启导览模式。', 'I am the Lighthouse Assistant. Ask me about campus affairs; for voice guidance, turn on the tour in the header.')) + '</p>' +
       '<p class="ask-lead">' + esc(T('有事直接问我', 'Just ask me')) + '</p>' +
       askFormHtml('home') +
       '<div class="ask-chips" role="group" aria-label="' + esc(T('快捷问题', 'Quick questions')) + '">' +
@@ -2662,16 +2947,27 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 
     return '' +
       '<h1 tabindex="-1">' + esc(T('灯塔', 'Lighthouse')) + '</h1>' +
-      '<p class="lead">' + esc(T('面向视障与低视力新生的校园事务助手，把校园通知变成听得懂、办得完的任务。', 'A campus affairs assistant for blind and low-vision new students.')) + '</p>' +
+      '<p class="lead">' + esc(T('入学第一个月，一步一步陪你办好每一件事。', 'Your first month on campus, one step at a time.')) + '</p>' +
       heroHtml() +
-      askHtml +
-      progressHtml +
-      nextCard +
-      '<nav class="home-nav" aria-label="' + esc(T('主要功能入口', 'Main actions')) + '">' +
-        primary + secondary + helpCard +
-      '</nav>' +
-      '<h2 class="home-nav-label">' + esc(T('按阶段直接进入', 'Jump in by stage')) + '</h2>' +
-      '<nav class="home-nav" aria-label="' + esc(T('阶段入口', 'Stage entries')) + '">' + stages + '</nav>' +
+      '<p class="positioning-note">' + esc(T('从视障新生的真实困境出发，为全体新生设计。', 'Designed from the real difficulties of blind and low-vision students, for every new student.')) + '</p>' +
+      '<div class="home-grid">' +
+        '<div class="home-main">' +
+          '<nav class="home-nav slot-next" aria-label="' + esc(T('下一件事', 'Next up')) + '">' + nextCard + '</nav>' +
+          '<div class="slot-primary">' + primary + '</div>' +
+          '<div class="slot-faq">' + secondary + '</div>' +
+          '<div class="slot-stages">' +
+            '<h2 class="home-nav-label">' + esc(T('按阶段直接进入', 'Jump in by stage')) + '</h2>' +
+            '<nav class="home-nav" aria-label="' + esc(T('阶段入口', 'Stage entries')) + '">' + stages + '</nav>' +
+          '</div>' +
+        '</div>' +
+        '<aside class="home-side" aria-label="' + esc(T('助手、进度与求助', 'Assistant, progress and help')) + '">' +
+          '<div class="slot-ask" id="ask-sheet">' +
+            '<button type="button" class="ask-sheet-close" id="ask-sheet-close" aria-label="关闭助手" data-aria-en="Close assistant">✕</button>' +
+            askHtml + '</div>' +
+          '<div class="slot-progress">' + progressHtml + '</div>' +
+          '<div class="slot-help">' + helpCard + '</div>' +
+        '</aside>' +
+      '</div>' +
       '<footer class="site-footer">' +
         '<p>' + esc(T('离线可用 · 示范数据 · 启明大学示范校区', 'Works offline · Sample data · Lighthouse University Sample Campus')) + '</p>' +
       '</footer>';
@@ -2684,7 +2980,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
         var seen = isSeen(id);
         var tags = (t.tags || []).join(' · ');
         var total = (t.steps || []).length;
-        return '<li><a class="task-card" href="#/task/' + id + '" data-speak="' +
+        return '<li><a class="task-card card card--nav" href="#/task/' + id + '" data-speak="' +
           esc(T(t.title + '。' + T(g.name, g.nameEn) + '办，共 ' + total + ' 步。连点两下查看详情。',
             t.title + '. ' + g.nameEn + ', ' + total + ' steps. Double tap to open.')) + '">' +
           '<span class="card-icon" aria-hidden="true">' + taskIcon(id) + '</span>' +
@@ -2777,7 +3073,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       '<h2 id="phones-h">' + esc(T('一键拨打', 'Call directly')) + '</h2>' +
       '<p class="section-hint">' + esc(T('号码均为示范占位，不会拨通真实机构。', 'All numbers are demo placeholders and will not reach a real office.')) + '</p>' +
       '<div class="phone-list">' + list.map(function (p) {
-        return '<div class="phone-item">' +
+        return '<div class="phone-item card card--info">' +
           '<div class="phone-head">' +
             (p.urgent
               ? '<span class="urgent-tag"><svg class="urgent-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7.5v6M12 17h.01"/></svg>' + esc(T('紧急', 'Urgent')) + '</span>'
@@ -3034,6 +3330,13 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     return '' +
       '<a class="back" href="#/home">← ' + esc(T('返回目录', 'Back to menu')) + '</a>' +
       '<h1 tabindex="-1">' + esc(T('显示设置', 'Display settings')) + '</h1>' +
+      '<section class="section" aria-labelledby="a11y-h"><h2 id="a11y-h">' + esc(T('视障友好模式', 'Low-vision friendly mode')) + '</h2>' +
+      '<p class="section-hint">' + esc(T('为视障和低视力同学打包优化：开启触碰导览、朗读同步字幕、更大的按钮与字号。其他同学也可以按需要开启。',
+        'A one-switch bundle for blind and low-vision students: touch tour, caption bar, larger buttons and larger text. Anyone can turn it on.')) + '</p>' +
+      choiceGroup('a11y', T('开关', 'Switch'), [
+        { value: 'false', name: T('关闭', 'Off'), hint: T('按下方各项单独设置', 'Use the individual settings below') },
+        { value: 'true', name: T('开启', 'On'), hint: T('四项联动生效，与顶栏导览开关同步', 'Turns on four things and syncs with the header tour switch') }
+      ]) + '</section>' +
       choiceGroup('lang', T('界面语言', 'Interface language'), [
         { value: 'zh', name: '中文', hint: T('界面与任务卡使用中文', 'Interface and task cards in Chinese') },
         { value: 'en', name: 'English', hint: 'Interface and task cards in English' }
@@ -3071,6 +3374,10 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       '<section class="section local-data" aria-labelledby="data-h"><h2 id="data-h">' + esc(T('本机数据', 'Local data')) + '</h2>' +
         '<p class="section-hint">' + esc(T('这台设备只保存显示设置和步骤完成记录，不会上传到任何服务器；清除后无法恢复。', 'This device only stores display settings and step progress. Nothing is uploaded to any server. Clearing cannot be undone.')) + '</p>' +
         '<div class="stack stack-tight"><button type="button" class="btn btn-danger btn-block" id="clear-btn">' + esc(T('清除本机数据', 'Clear local data')) + '</button></div>' +
+      '</section>' +
+      '<section class="section" aria-labelledby="about-h"><h2 id="about-h">' + esc(T('关于灯塔', 'About Lighthouse')) + '</h2>' +
+        '<p class="section-hint">' + esc(T('从视障新生的真实困境出发，为全体新生设计。无障碍不是附加功能，是设计底线。', 'Designed from the real difficulties of blind and low-vision students, for every new student. Accessibility is not an add-on; it is a design baseline.')) + '</p>' +
+        '<p class="section-hint">' + esc(T('为轮椅修的坡道，拉行李箱的人也在用。语音导览为视障同学而做，腾不出手、看不清屏时，你也能用。', 'Ramps built for wheelchairs are used by people pulling suitcases too. Voice tour is made for blind students, and works whenever your hands are full or the screen is hard to see.')) + '</p>' +
       '</section>';
   }
 
@@ -3130,6 +3437,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     syncSpeech();
     syncTour();
     tourRefreshList();
+    queueFab();
     if (scrollGroup != null) {
       activeGroup = scrollGroup;
     } else if (name === 'tasks') {
@@ -3209,6 +3517,14 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   }
 
   /* 事件 */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#ask-fab')) { setAskSheet(true); return; }
+    if (t.closest('#ask-sheet-close')) { setAskSheet(false); }
+  });
+  window.addEventListener('scroll', queueFab, { passive: true });
+  window.addEventListener('resize', queueFab);
   main.addEventListener('submit', function (e) {
     if (e.target.id === 'faq-form' || e.target.id === 'home-ask-form') {
       e.preventDefault();
@@ -3226,7 +3542,16 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
       fi.setAttribute('aria-invalid', 'false');
       fi.setAttribute('aria-describedby', (isFaq ? 'fq' : 'hq') + '-help');
       if (fe) fe.hidden = true;
-      if (isFaq) { submitAsk(fv); } else { askAndGo(fv); }
+      if (isFaq) {
+        var fbtn = e.target.querySelector('button[type="submit"]');
+        if (fbtn) { fbtn.setAttribute('aria-busy', 'true'); fbtn.disabled = true; }
+        var fp = submitAsk(fv);
+        if (fp && fp.then) {
+          fp.then(function () {
+            if (fbtn) { fbtn.removeAttribute('aria-busy'); fbtn.disabled = false; }
+          });
+        }
+      } else { askAndGo(fv); }
       return;
     }
     if (e.target.id !== 'query-form') return;
@@ -3372,6 +3697,10 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
   main.addEventListener('change', function (e) {
     var el = e.target;
     if (el.type !== 'radio' || !(el.name in DEFAULTS)) return;
+    if (el.name === 'a11y') {
+      setA11y(el.value === 'true');
+      return;
+    }
     if (el.name === 'tour' || el.name === 'caption') {
       settings[el.name] = el.value === 'true';
     } else {
@@ -3412,17 +3741,68 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     route();
   });
 
+  /* 移动端助手浮层 */
+  function askSheetOpen() {
+    var s = document.getElementById('ask-sheet');
+    return !!(s && s.classList.contains('open'));
+  }
+  function setAskSheet(open) {
+    var sheet = document.getElementById('ask-sheet');
+    var fab = document.getElementById('ask-fab');
+    if (!sheet || !fab) return;
+    sheet.classList.toggle('open', open);
+    fab.setAttribute('aria-expanded', String(open));
+    if (open) {
+      var i = document.getElementById('hq');
+      if (i) i.focus();
+      setStatus(T('助手已打开', 'Assistant opened'));
+    } else {
+      var closeBtn = document.getElementById('ask-sheet-close');
+      if (closeBtn && document.activeElement === closeBtn) fab.focus();
+      else if (sheet.contains(document.activeElement)) fab.focus();
+      setStatus(T('助手已收起', 'Assistant closed'));
+    }
+  }
+  /* 悬浮按钮不遮挡主按钮：被主按钮压住时自动隐藏 */
+  var fabTick = 0;
+  function updateFab() {
+    var fab = document.getElementById('ask-fab');
+    if (!fab || window.getComputedStyle(fab).display === 'none') return;
+    var r = fab.getBoundingClientRect();
+    var els = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    var covered = false;
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el === fab || fab.contains(el)) continue;
+      if (el.closest && el.closest('.btn, .step-btn, .phone-call, .qq-btn')) covered = true;
+      break;
+    }
+    fab.classList.toggle('is-hidden', covered);
+  }
+  function queueFab() {
+    if (fabTick) return;
+    fabTick = window.requestAnimationFrame(function () {
+      fabTick = 0;
+      updateFab();
+    });
+  }
+
   /* 侧边导航交互 */
   var menuBtn = document.getElementById('menu-btn');
   var sidebar = document.getElementById('sidebar');
   var sidebarMask = document.getElementById('sidebar-mask');
 
+  function sidebarFocusables() {
+    return sidebar.querySelectorAll('a[href], button:not([disabled])');
+  }
   function openSidebar() {
     sidebar.classList.add('open');
     sidebar.setAttribute('aria-hidden', 'false');
     menuBtn.setAttribute('aria-expanded', 'true');
     menuBtn.setAttribute('aria-label', T('关闭菜单', 'Close menu'));
     sidebarMask.hidden = false;
+    var f = sidebarFocusables();
+    if (f.length) f[0].focus();
   }
   function closeSidebar() {
     sidebar.classList.remove('open');
@@ -3432,6 +3812,16 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     sidebarMask.hidden = true;
     menuBtn.focus();
   }
+  /* 焦点锁定：Tab / Shift+Tab 在抽屉内循环 */
+  sidebar.addEventListener('keydown', function (e) {
+    if (e.key !== 'Tab' || !sidebar.classList.contains('open')) return;
+    var f = sidebarFocusables();
+    if (!f.length) return;
+    var first = f[0];
+    var last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
   function groupIndexOfTask(id) {
     for (var i = 0; i < GROUPS.length; i++) {
       if (GROUPS[i].tasks.indexOf(id) >= 0) return i;
@@ -3458,6 +3848,17 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     else if (name === 'tasks' || name === 'task') active = 'group-' + currentGroup();
     Array.prototype.forEach.call(document.querySelectorAll('.nav-item[data-nav]'), function (el) {
       var on = el.getAttribute('data-nav') === active;
+      el.classList.toggle('is-active', on);
+      if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
+    });
+    /* 桌面主导航与移动底部导航：只保留一级语义（任务 / 求助 归并） */
+    var primary = active === 'home' ? 'home'
+      : (name === 'tasks' || name === 'task') ? 'tasks'
+      : name === 'faq' ? 'faq'
+      : name === 'help' ? 'help'
+      : (name === 'settings' || name === 'theme') ? 'settings' : '';
+    Array.prototype.forEach.call(document.querySelectorAll('.top-nav a[data-nav], .bottom-nav a[data-nav]'), function (el) {
+      var on = el.getAttribute('data-nav') === primary;
       el.classList.toggle('is-active', on);
       if (on) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
     });
@@ -3503,6 +3904,7 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
     if (e.key === 'Escape' && speaking) stopSpeech();
     if (e.key === 'Escape' && listening) stopVoiceInput();
     if (e.key === 'Escape' && sidebar.classList.contains('open')) closeSidebar();
+    if (e.key === 'Escape' && askSheetOpen()) setAskSheet(false);
   });
 
   if (window.matchMedia) {
@@ -3517,5 +3919,27 @@ body.has-caption main { padding-bottom: calc(56px + var(--space-5) + var(--safe-
 })();
 </script>
 <div class="tour-caption" id="tour-caption" role="status" aria-live="polite" hidden></div>
+<button type="button" class="ask-fab" id="ask-fab" aria-expanded="false" aria-controls="ask-sheet">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>
+  <span>问灯塔</span>
+</button>
+<nav class="bottom-nav" aria-label="底部导航">
+  <a href="#/home" data-nav="home">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7M5 9v11h14V9"/></svg>
+    <span data-en="Home">首页</span>
+  </a>
+  <a href="#/tasks" data-nav="tasks">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    <span data-en="Tasks">任务</span>
+  </a>
+  <a href="#/faq" data-nav="faq">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4V5z"/></svg>
+    <span data-en="Q&amp;A">问答</span>
+  </a>
+  <a href="#/settings" data-nav="settings">
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/></svg>
+    <span data-en="Me">我的</span>
+  </a>
+</nav>
 </body>
 </html>

@@ -1533,6 +1533,280 @@ async function main() {
   await s.send('Page.reload');
   await sleep(600);
 
+  // ⑭ 定位调整与视障友好模式
+  await s.asyncEval("localStorage.clear();");
+  await s.send('Page.navigate', { url: BASE + '#/home' });
+  await sleep(700);
+  var pos = JSON.parse(await s.asyncEval(`(function(){
+    return JSON.stringify({
+      lead: (document.querySelector('main .lead') || {}).textContent || '',
+      note: (document.querySelector('.positioning-note') || {}).textContent || '',
+      intro: (document.querySelector('.assistant-sub') || {}).textContent || '',
+      onboarding: /需求类型|选择你的|听障|肢体障碍/.test(document.body.textContent),
+      audienceInputs: document.querySelectorAll('input[name="audience"],input[name="need"]').length
+    });
+  })()`));
+  console.log('  [定位·首页文案] ' + JSON.stringify({ lead: pos.lead.slice(0, 14), note: !!pos.note, intro: pos.intro.slice(0, 10), onboarding: pos.onboarding }));
+  if (pos.lead.indexOf('入学第一个月') === -1 || pos.note.indexOf('从视障新生的真实困境出发') === -1 ||
+      pos.intro.indexOf('语音导览时') === -1 || pos.onboarding || pos.audienceInputs !== 0) {
+    failures.push({ vp: 390, route: 'positioning', issues: ['首页文案未更新或仍出现人群选择步骤'], detail: pos });
+  }
+
+  await s.send('Page.navigate', { url: BASE + '#/settings' });
+  await sleep(600);
+  var a11yOn = JSON.parse(await s.asyncEval(`(function(){
+    var r = document.querySelector('input[name="a11y"][value="true"]');
+    if (!r) return JSON.stringify({ missing: true });
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    var st = JSON.parse(localStorage.getItem('qingxing.settings.v1') || '{}');
+    var btn = document.getElementById('voice-btn');
+    return JSON.stringify({
+      attr: document.documentElement.getAttribute('data-a11y'),
+      tour: document.getElementById('tour-btn').getAttribute('aria-pressed'),
+      caption: st.caption, fontScale: st.fontScale, lineHeight: st.lineHeight,
+      rootFont: getComputedStyle(document.documentElement).fontSize,
+      note: !!document.querySelector('.section-hint')
+    });
+  })()`));
+  console.log('  [视障友好模式·开启] ' + JSON.stringify(a11yOn));
+  if (a11yOn.missing || a11yOn.attr !== 'true' || a11yOn.tour !== 'true' || a11yOn.caption !== true ||
+      a11yOn.fontScale !== 1.15 || a11yOn.lineHeight !== 'loose' || a11yOn.rootFont !== '18.4px') {
+    failures.push({ vp: 390, route: 'a11y-on', issues: ['开启后四项未同时生效'], detail: a11yOn });
+  }
+
+  var a11yOff = JSON.parse(await s.asyncEval(`(function(){
+    var r = document.querySelector('input[name="a11y"][value="false"]');
+    r.checked = true;
+    r.dispatchEvent(new Event('change', { bubbles: true }));
+    var st = JSON.parse(localStorage.getItem('qingxing.settings.v1') || '{}');
+    return JSON.stringify({
+      attr: document.documentElement.getAttribute('data-a11y'),
+      tour: document.getElementById('tour-btn').getAttribute('aria-pressed'),
+      caption: st.caption, fontScale: st.fontScale, lineHeight: st.lineHeight,
+      rootFont: getComputedStyle(document.documentElement).fontSize
+    });
+  })()`));
+  console.log('  [视障友好模式·关闭] ' + JSON.stringify(a11yOff));
+  if (a11yOff.attr !== 'false' || a11yOff.tour !== 'false' || a11yOff.caption !== true ||
+      a11yOff.fontScale !== 1 || a11yOff.lineHeight !== 'standard') {
+    failures.push({ vp: 390, route: 'a11y-off', issues: ['关闭后未恢复开启前的设置'], detail: a11yOff });
+  }
+
+  // 老用户迁移：登记过视障、没有 a11y 字段
+  await s.asyncEval("localStorage.setItem('qingxing.settings.v1', JSON.stringify({ audience: '视障' }));");
+  await s.send('Page.reload');
+  await sleep(800);
+  var migrated = JSON.parse(await s.asyncEval(`(function(){
+    var st = JSON.parse(localStorage.getItem('qingxing.settings.v1') || '{}');
+    return JSON.stringify({ a11y: st.a11y, attr: document.documentElement.getAttribute('data-a11y'),
+      tour: document.getElementById('tour-btn').getAttribute('aria-pressed') });
+  })()`));
+  console.log('  [视障友好模式·老用户迁移] ' + JSON.stringify(migrated));
+  if (migrated.a11y !== true || migrated.attr !== 'true') {
+    failures.push({ vp: 390, route: 'a11y-migrate', issues: ['老用户视障数据未迁移为开启状态'], detail: migrated });
+  }
+  await s.asyncEval("localStorage.clear();");
+  await s.send('Page.reload');
+  await sleep(700);
+
+  // ⑮ 多宽度布局：768 / 1024 / 1440
+  for (const w of [768, 1024, 1440]) {
+    await s.send('Emulation.setDeviceMetricsOverride', {
+      width: w, height: 900, deviceScaleFactor: 1, mobile: w < 820
+    });
+    await s.send('Page.navigate', { url: BASE + '#/home' });
+    await sleep(700);
+    const layout = JSON.parse(await s.asyncEval(`(function(){
+      var grid = document.querySelector('.home-grid');
+      var side = document.querySelector('.home-side');
+      var top = document.querySelector('.top-nav');
+      var bot = document.querySelector('.bottom-nav');
+      var pos = document.querySelector('.slot-primary');
+      return JSON.stringify({
+        sw: document.documentElement.scrollWidth, iw: window.innerWidth,
+        cols: getComputedStyle(grid).gridTemplateColumns,
+        sideSticky: getComputedStyle(side).position,
+        topNav: getComputedStyle(top).display,
+        bottomNav: getComputedStyle(bot).display,
+        primaryX: Math.round(pos.getBoundingClientRect().left),
+        progressX: Math.round(document.querySelector('.slot-progress').getBoundingClientRect().left)
+      });
+    })()`));
+    console.log('  [布局 ' + w + '] ' + JSON.stringify({ sw: layout.sw, cols: layout.cols.slice(0, 24), sticky: layout.sideSticky, top: layout.topNav, bottom: layout.bottomNav }));
+    if (layout.sw > layout.iw + 1) {
+      failures.push({ vp: w, route: 'layout-overflow', issues: ['出现横向溢出'], detail: layout });
+    }
+    if (w >= 820) {
+      if (layout.cols.split(' ').length < 2 || layout.sideSticky !== 'sticky' || layout.topNav === 'none' || layout.bottomNav !== 'none') {
+        failures.push({ vp: w, route: 'layout-desktop', issues: ['桌面双栏/吸顶/主导航未生效'], detail: layout });
+      }
+    } else if (layout.topNav !== 'none' || layout.bottomNav === 'none') {
+      failures.push({ vp: w, route: 'layout-mobile', issues: ['移动端底部导航未生效或桌面导航未隐藏'], detail: layout });
+    }
+  }
+  await s.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+
+  // ⑯ P1：卡片规范、进度/下一件事、助手状态、焦点管理
+  await s.send('Page.navigate', { url: BASE + '#/home' });
+  await sleep(700);
+  var p1 = JSON.parse(await s.asyncEval(`(function(){
+    var cards = Array.prototype.slice.call(document.querySelectorAll('main .card'));
+    var bad = cards.filter(function (c) { return !/card--(action|info|nav|ai)/.test(c.className); }).length;
+    var primary = document.querySelector('.home-entry.is-primary');
+    return JSON.stringify({
+      total: cards.length, bad: bad,
+      actionPrimary: primary ? primary.classList.contains('card--action') : false,
+      navChevrons: document.querySelectorAll('.card--nav .task-chevron, .card--action .task-chevron').length,
+      infoChevron: document.querySelectorAll('.card--info .task-chevron').length,
+      bar: !!document.querySelector('.progress-card progress'),
+      pct: (document.querySelector('.progress-pct') || {}).textContent || '',
+      stateChip: !!document.querySelector('.progress-card .meta-chip'),
+      nextChips: document.querySelectorAll('.next-card .meta-chip').length,
+      nextBtn: !!document.querySelector('.next-card-btn'),
+      live: (document.getElementById('ask-live') || {}).getAttribute ? document.getElementById('ask-live').getAttribute('aria-live') : null
+    });
+  })()`));
+  console.log('  [P1·卡片与进度] ' + JSON.stringify(p1));
+  if (p1.total < 6 || p1.bad !== 0 || !p1.actionPrimary || p1.infoChevron !== 0 ||
+      !p1.bar || !p1.pct || !p1.stateChip || p1.nextChips !== 2 || !p1.nextBtn) {
+    failures.push({ vp: 390, route: 'p1-cards', issues: ['卡片规范或进度/下一件事信息不完整'], detail: p1 });
+  }
+
+  // 页面切换后焦点落在 h1
+  await s.send('Page.navigate', { url: BASE + '#/tasks' });
+  await sleep(700);
+  var focusAfter = JSON.parse(await s.asyncEval(`JSON.stringify({ tag: document.activeElement.tagName, text: (document.activeElement.textContent || '').slice(0, 12) })`));
+  console.log('  [P1·切页焦点] ' + JSON.stringify(focusAfter));
+  if (focusAfter.tag !== 'H1') {
+    failures.push({ vp: 390, route: 'focus-route', issues: ['页面切换后焦点未移到标题'], detail: focusAfter });
+  }
+
+  // 抽屉：Esc 关闭、焦点返回、Tab 锁定
+  await s.send('Page.navigate', { url: BASE + '#/home' });
+  await sleep(600);
+  var drawer = JSON.parse(await s.asyncEval(`(function(){
+    var btn = document.getElementById('menu-btn');
+    btn.click();
+    var inside = document.getElementById('sidebar').contains(document.activeElement);
+    var f = document.getElementById('sidebar').querySelectorAll('a[href], button:not([disabled])');
+    f[f.length - 1].focus();
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    var trapped = document.activeElement === f[0];
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return JSON.stringify({ inside: inside, trapped: trapped,
+      closed: !document.getElementById('sidebar').classList.contains('open'),
+      back: document.activeElement === btn, count: f.length });
+  })()`));
+  console.log('  [P1·抽屉焦点] ' + JSON.stringify(drawer));
+  if (!drawer.inside || !drawer.trapped || !drawer.closed || !drawer.back) {
+    failures.push({ vp: 390, route: 'drawer-focus', issues: ['抽屉焦点锁定/Esc/焦点返回不完整'], detail: drawer });
+  }
+
+  // 离线 / 网络异常状态
+  await s.send('Page.navigate', { url: BASE + '#/faq' });
+  await sleep(700);
+  var offlineState = JSON.parse(await s.asyncEval(`(function(){
+    window.fetch = function(){ return Promise.reject(new Error('offline')); };
+    document.getElementById('fq').value = '轮椅';
+    document.getElementById('faq-form').dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+    return 1;
+  })()`));
+  await sleep(900);
+  var offState = JSON.parse(await s.asyncEval(`(function(){
+    var c = document.querySelector('.qa-card');
+    return JSON.stringify({ warn: !!(c && c.querySelector('.qa-state--warn')),
+      miss: !!(c && c.querySelector('.qa-miss')),
+      recs: c ? c.querySelectorAll('.qa-rec').length : 0 });
+  })()`));
+  console.log('  [P1·离线状态] ' + JSON.stringify(offState));
+  if (!offState.warn || !offState.miss || offState.recs < 2) {
+    failures.push({ vp: 390, route: 'offline-state', issues: ['离线状态未提示或兜底缺失'], detail: offState });
+  }
+  await s.send('Page.reload');
+  await sleep(600);
+
+  // ⑰ P2：移动端助手浮层、底部导航、320px 截断
+  await s.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+  await s.send('Page.navigate', { url: BASE + '#/home' });
+  await sleep(700);
+  var sheet = JSON.parse(await s.asyncEval(`(function(){
+    var fab = document.getElementById('ask-fab');
+    var sh = document.getElementById('ask-sheet');
+    var before = { fabVisible: getComputedStyle(fab).display !== 'none',
+      sheetHidden: getComputedStyle(sh).visibility === 'hidden' };
+    fab.click();
+    var opened = { open: sh.classList.contains('open'), expanded: fab.getAttribute('aria-expanded'),
+      focus: document.activeElement.id };
+    document.activeElement.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    var closed = { open: sh.classList.contains('open'), back: document.activeElement.id === 'ask-fab' };
+    return JSON.stringify({ before: before, opened: opened, closed: closed });
+  })()`));
+  console.log('  [P2·助手浮层] ' + JSON.stringify(sheet));
+  if (!sheet.before.fabVisible || !sheet.before.sheetHidden || !sheet.opened.open ||
+      sheet.opened.expanded !== 'true' || sheet.opened.focus !== 'hq' || sheet.closed.open || !sheet.closed.back) {
+    failures.push({ vp: 390, route: 'p2-sheet', issues: ['移动端助手浮层开关/焦点/Esc 不完整'], detail: sheet });
+  }
+
+  // 悬浮按钮避让主按钮：把主按钮滚到与悬浮按钮同一水平线
+  await s.asyncEval(`(function(){
+    var fab = document.getElementById('ask-fab');
+    var btn = document.querySelector('.next-card-btn');
+    if (!btn) return 1;
+    var fr = fab.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    window.scrollBy(0, (br.top + br.height / 2) - (fr.top + fr.height / 2));
+    return 1;
+  })()`);
+  await sleep(500);
+  var avoid = JSON.parse(await s.asyncEval(`(function(){
+    var fab = document.getElementById('ask-fab');
+    var btn = document.querySelector('.next-card-btn');
+    if (!btn) return JSON.stringify({ missing: true });
+    var fr = fab.getBoundingClientRect();
+    var br = btn.getBoundingClientRect();
+    var hit = !(fr.right < br.left || fr.left > br.right || fr.bottom < br.top || fr.top > br.bottom);
+    return JSON.stringify({ overlap: hit, hidden: fab.classList.contains('is-hidden') });
+  })()`));
+  console.log('  [P2·悬浮避让] ' + JSON.stringify(avoid));
+  if (avoid.missing || (avoid.overlap && !avoid.hidden)) {
+    failures.push({ vp: 390, route: 'p2-fab-avoid', issues: ['悬浮按钮遮挡主按钮时未隐藏'], detail: avoid });
+  }
+
+  // 底部导航选中态与跳转
+  await s.send('Page.navigate', { url: BASE + '#/tasks' });
+  await sleep(700);
+  var navState = JSON.parse(await s.asyncEval(`(function(){
+    var a = document.querySelector('.bottom-nav a[data-nav="tasks"]');
+    var active = a.getAttribute('aria-current');
+    document.querySelector('.bottom-nav a[data-nav="faq"]').click();
+    return JSON.stringify({ active: active, hash: location.hash });
+  })()`));
+  await sleep(500);
+  var navAfter = String(await s.asyncEval(`document.querySelector('.bottom-nav a[data-nav="faq"]').getAttribute('aria-current')`)).trim();
+  console.log('  [P2·底部导航] ' + JSON.stringify({ active: navState.active, hash: navState.hash, faqActive: navAfter }));
+  if (navState.active !== 'page' || navState.hash.indexOf('#/faq') !== 0 || navAfter !== 'page') {
+    failures.push({ vp: 390, route: 'p2-bottom-nav', issues: ['底部导航选中态或跳转不正确'], detail: { navState: navState, after: navAfter } });
+  }
+
+  // 320px：文字截断
+  await s.send('Emulation.setDeviceMetricsOverride', { width: 320, height: 700, deviceScaleFactor: 1, mobile: true });
+  await s.send('Page.navigate', { url: BASE + '#/home' });
+  await sleep(700);
+  var clip = JSON.parse(await s.asyncEval(`(function(){
+    var els = Array.prototype.slice.call(document.querySelectorAll('.card, .task-card, .bottom-nav a, .meta-chip, .home-entry-title'));
+    var bad = [];
+    els.forEach(function (el) {
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).overflow !== 'visible') bad.push(el.className);
+    });
+    return JSON.stringify({ count: els.length, bad: bad.slice(0, 4), sw: document.documentElement.scrollWidth, iw: window.innerWidth });
+  })()`));
+  console.log('  [P2·320px] ' + JSON.stringify(clip));
+  if (clip.bad.length || clip.sw > clip.iw + 1) {
+    failures.push({ vp: 320, route: 'p2-clip', issues: ['320px 下出现截断或横向溢出'], detail: clip });
+  }
+  await s.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
+
   // ⑧ 英文模式：新增文案有译文、无未翻译残留
   await s.asyncEval("localStorage.setItem('qingxing.settings.v1', JSON.stringify({fontScale:1,contrast:'standard',motion:'system',lang:'en',lineHeight:'standard',themeMode:'light',lightBase:'cream',darkBase:'black'}))");
   await s.send('Page.reload');
@@ -1563,7 +1837,7 @@ async function main() {
   })()`);
   console.log('  [英文·问答页] ' + enFaq);
   var ef = JSON.parse(enFaq), eh = JSON.parse(enHome);
-  if (eh.title !== 'Lighthouse Assistant' || eh.btn !== 'Ask' || ef.lastHeading !== 'Frequently asked' || ef.clear !== 'Clear Q&A history' || ef.bad) {
+  if (eh.title !== 'Lighthouse Assistant' || eh.btn !== 'Ask Lighthouse' || ef.lastHeading !== 'Frequently asked' || ef.clear !== 'Clear Q&A history' || ef.bad) {
     failures.push({ vp: 390, route: 'ask-en', issues: ['英文模式下新增文案缺失或残留'], detail: [eh, ef] });
   }
   await s.asyncEval("localStorage.removeItem('qingxing.settings.v1');");
