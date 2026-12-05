@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F7F5EF">
+  <meta name="description" content="5 道生活小题，看看你是不是隐藏的生活达人。每题 20 分，满分 100 分。">
+  <title>生活小常识挑战</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="index.js"></script>
+</head>
+
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C5 11 11 5 19 5c0 8-6 14-14 14Z"/><path d="M5 19l8.5-8.5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M18 2v4h-4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v9.5h12V10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5L3.2 19.5h17.6L12 4.5Z"/><path d="M12 10v4.5"/><path d="M12 17.2h.01"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4"/><path d="M3 17h4l2.4-2.4"/><path d="M14.6 9.4L17 7h4"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4.5-5.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-spinner" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+  </svg>
+
+  <div class="app">
+    <svg class="decor-leaf" viewBox="0 0 240 240" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 220C40 130 100 60 210 40c0 110-60 170-170 180Z"/>
+      <path d="M40 220L170 80"/>
+      <path d="M96 160l-8-34M128 126l-6-30M150 100l-4-22"/>
+      <path d="M104 152l34-6M136 118l30-4"/>
+    </svg>
+
+    <!-- 首页 -->
+    <section class="view" id="view-home" data-view="home" aria-labelledby="home-title">
+      <div class="page page--wide">
+        <div class="home-grid">
+          <div class="home-main">
+            <p class="brand home-brand">
+              <svg class="od-icon" aria-hidden="true"><use href="#i-leaf"/></svg>
+              <span>生活小常识</span>
+            </p>
+            <h1 class="home-title" id="home-title" tabindex="-1">生活小常识挑战</h1>
+            <p class="home-sub"><span class = "questionCount">0</span> 道生活小题，看看你是不是隐藏的生活达人。</p>
+            <ul class="chips home-chips" aria-label="答题信息">
+              <li class="chip"><span class = "questionCount">0</span> 道题</li>
+              <li class="chip">每题 <span class = "questionScore">0</span> 分</li>
+              <li class="chip">满分 100</li>
+            </ul>
+            <ul class="rules home-rules" aria-label="答题规则">
+              <li class="rule"><svg class="od-icon" aria-hidden="true"><use href="#i-shuffle"/></svg><span>随机抽取 <span class = "questionCount">0</span> 道题</span></li>
+              <li class="rule"><svg class="od-icon" aria-hidden="true"><use href="#i-gauge"/></svg><span>每题 <span class = "questionScore">0</span> 分，满分 100</span></li>
+              <li class="rule"><svg class="od-icon" aria-hidden="true"><use href="#i-arrow-left"/></svg><span>可返回上一题修改</span></li>
+              <li class="rule"><svg class="od-icon" aria-hidden="true"><use href="#i-clock"/></svg><span>30 分钟内完成</span></li>
+            </ul>
+            <div class="home-cta">
+              <div class="inline-error" id="home-error" role="alert" hidden>
+                <svg class="od-icon" aria-hidden="true"><use href="#i-alert"/></svg>
+                <span class="inline-error-text">题目加载失败，请稍后重试。</span>
+                <button type="button" class="btn btn--text" id="btn-retry-draw">重试</button>
+              </div>
+              <button type="button" class="btn btn--primary btn--block" id="btn-start">
+                <svg class="od-icon spinner" id="btn-start-spinner" aria-hidden="true" hidden><use href="#i-spinner"/></svg>
+                <span class="btn-label" id="btn-start-label">开始答题</span>
+              </button>
+              <p class="home-helper">约 2 分钟 · 无需登录</p>
+            </div>
+          </div>
+          <div class="home-art" aria-hidden="true">
+            <svg class="hero-svg" viewBox="0 0 360 200" focusable="false">
+              <g class="line">
+                <rect x="64" y="40" width="150" height="110" rx="8"/>
+                <path d="M139 40v110M64 95h150"/>
+                <path d="M40 150h280M54 161h252"/>
+                <path class="paper" d="M118 112c-10-14-10-34 0-52 10 18 10 38 0 52Z"/>
+                <path d="M118 108V72"/>
+                <path class="paper" d="M112 112C98 108 86 94 84 74c16 4 28 18 28 38Z"/>
+                <path d="M110 108L90 82"/>
+                <path class="paper" d="M124 112c14-4 26-18 28-38-16 4-28 18-28 38Z"/>
+                <path d="M126 108l20-26"/>
+                <path class="paper" d="M96 118h44l-5 32h-34l-5-32Z"/>
+                <rect class="rim" x="92" y="111" width="52" height="8" rx="2"/>
+                <path class="paper" d="M200 150l-34-7v-21l34 7Z"/>
+                <path class="paper" d="M200 150l34-7v-21l-34 7Z"/>
+                <path d="M172 130l20 4M172 137l20 4M228 130l-20 4M228 137l-20 4"/>
+                <path class="paper" d="M264 120h36v20a10 10 0 0 1-10 10h-16a10 10 0 0 1-10-10v-20Z"/>
+                <path d="M300 126h5a7 7 0 0 1 0 14h-5"/>
+              </g>
+              <circle class="accent-fill" cx="176" cy="68" r="9"/>
+              <path class="accent-fill" d="M197 129h6v17l-3-3-3 3Z"/>
+              <path class="accent-line" d="M276 108c-4-5 4-8 0-13M288 108c-4-5 4-8 0-13"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>

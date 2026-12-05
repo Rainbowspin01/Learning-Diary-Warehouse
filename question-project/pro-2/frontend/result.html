@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#F7F5EF">
+  <meta name="description" content="5 道生活小题，看看你是不是隐藏的生活达人。每题 20 分，满分 100 分。">
+  <title>结果 - 生活小常识挑战</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M5 19C5 11 11 5 19 5c0 8-6 14-14 14Z"/><path d="M5 19l8.5-8.5"/></symbol>
+    <symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M19 12H5"/><path d="M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M18 2v4h-4"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11.5L12 4l8 7.5"/><path d="M6 10v9.5h12V10"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4.5L3.2 19.5h17.6L12 4.5Z"/><path d="M12 10v4.5"/><path d="M12 17.2h.01"/></symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24"><path d="M3 7h4l10 10h4"/><path d="M3 17h4l2.4-2.4"/><path d="M14.6 9.4L17 7h4"/><path d="M18 4l3 3-3 3"/><path d="M18 14l3 3-3 3"/></symbol>
+    <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4 17a8 8 0 0 1 16 0"/><path d="M12 17l4.5-5.5"/><path d="M12 17h.01"/></symbol>
+    <symbol id="i-spinner" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+  </svg>
+
+  <div class="app">
+    <svg class="decor-leaf" viewBox="0 0 240 240" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M40 220C40 130 100 60 210 40c0 110-60 170-170 180Z"/>
+      <path d="M40 220L170 80"/>
+      <path d="M96 160l-8-34M128 126l-6-30M150 100l-4-22"/>
+      <path d="M104 152l34-6M136 118l30-4"/>
+    </svg>
+
+    <section class="view" id="view-result" data-view="result">
+      <div class="page page--narrow">
+        <article class="result-card" id="result-card" hidden>
+          <div class="result-score">
+            <h2 class="badge-done" id="result-title" tabindex="-1">
+              <svg class="od-icon" aria-hidden="true"><use href="#i-check"/></svg>
+              <span>答题完成</span>
+            </h2>
+            <p class="result-label">你的得分</p>
+            <div class="score-ring" id="score-ring">
+              <svg class="ring ring--mobile" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+                <circle class="ring-track" cx="100" cy="100" r="94"/>
+                <circle class="ring-arc" cx="100" cy="100" r="94" pathLength="100" transform="rotate(-90 100 100)"/>
+              </svg>
+              <svg class="ring ring--desktop" viewBox="0 0 240 240" aria-hidden="true" focusable="false">
+                <circle class="ring-track" cx="120" cy="120" r="114"/>
+                <circle class="ring-arc" cx="120" cy="120" r="114" pathLength="100" transform="rotate(-90 120 120)"/>
+              </svg>
+              <p class="score-value">
+                <span class="score-number" id="score-number">0</span>
+                <span class="score-unit">分</span>
+              </p>
+            </div>
+            <p class="result-correct" id="result-correct">答对 0 / 5 题</p>
+          </div>
+          <div class="result-detail">
+            <p class="result-comment" id="result-comment"></p>
+            <ul class="chips" aria-label="计分说明">
+              <li class="chip">每题 20 分</li>
+              <li class="chip">满分 100</li>
+            </ul>
+            <p class="result-note">每题 20 分，满分 100 分</p>
+            <div class="result-actions">
+              <button type="button" class="btn btn--primary" id="btn-again">
+                <svg class="od-icon btn-icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+                <span class="btn-label">再答一次</span>
+              </button>
+              <button type="button" class="btn btn--secondary" id="btn-home">
+                <svg class="od-icon btn-icon" aria-hidden="true"><use href="#i-home"/></svg>
+                <span class="btn-label">返回首页</span>
+              </button>
+            </div>
+          </div>
+        </article>
+        <div class="empty-card" id="empty-card" hidden>
+          <svg class="od-icon" aria-hidden="true"><use href="#i-leaf"/></svg>
+          <h2 class="empty-card-text" id="empty-title" tabindex="-1">暂无可展示的答题结果。</h2>
+          <button type="button" class="btn btn--secondary" id="btn-empty-home">
+            <svg class="od-icon btn-icon" aria-hidden="true"><use href="#i-home"/></svg>
+            <span class="btn-label">返回首页</span>
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
