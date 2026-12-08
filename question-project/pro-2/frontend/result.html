@@ -8,6 +8,7 @@
   <meta name="description" content="5 道生活小题，看看你是不是隐藏的生活达人。每题 20 分，满分 100 分。">
   <title>结果 - 生活小常识挑战</title>
   <link rel="stylesheet" href="style.css">
+  <script src="common.js"></script>
 </head>
 
 <body>
@@ -88,5 +89,73 @@
       </div>
     </section>
   </div>
+
+  <script>
+(function () {
+  'use strict';
+
+  function commentFor(score) {
+    if (score >= 100) return '生活小达人，全部答对！';
+    if (score >= 80) return '非常不错，只差一点点。';
+    if (score >= 60) return '基础不错，继续加油。';
+    return '多留意生活小细节，再试一次吧。';
+  }
+
+  function readResult() {
+    try {
+      var raw = window.sessionStorage.getItem('quizResult');
+      return raw ? JSON.parse(raw) : null;
+    } catch (err) {
+      return null;
+    }
+  }
+
+  function render() {
+    var result = readResult();
+    var card = byId('result-card');
+    var empty = byId('empty-card');
+
+    if (!result || typeof result.score !== 'number') {
+      setHidden(card, true);
+      setHidden(empty, false);
+      return;
+    }
+
+    var total = result.total || 5;
+    var score = Math.max(0, Math.min(100, result.score));
+
+    byId('score-number').textContent = String(score);
+    byId('result-correct').textContent = '答对 ' + (result.correctCount || 0) + ' / ' + total + ' 题';
+    byId('result-comment').textContent = commentFor(score);
+
+    setHidden(empty, true);
+    setHidden(card, false);
+
+    var ring = byId('score-ring');
+    ring.style.setProperty('--score-pct', '0');
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        ring.style.setProperty('--score-pct', String(score));
+      });
+    });
+  }
+
+  function bindEvents() {
+    byId('btn-again').addEventListener('click', function () {
+      window.location.href = 'question.html';
+    });
+    [byId('btn-home'), byId('btn-empty-home')].forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        window.location.href = 'index.html';
+      });
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bindEvents();
+    render();
+  });
+})();
+  </script>
 </body>
 </html>

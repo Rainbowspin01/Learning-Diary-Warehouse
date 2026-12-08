@@ -1,0 +1,137 @@
+[
+  {
+    "topic": "深度学习",
+    "aliases": ["深度学习基础"],
+    "timeline": {
+      "topic": "深度学习",
+      "events": [
+        {
+          "year": 1943,
+          "event": "M-P 神经元模型",
+          "summary": "McCulloch 与 Pitts 提出第一个人工神经元数学模型。",
+          "background": "20 世纪 40 年代，神经生理学与数理逻辑开始交叉。研究者希望用统一的数学形式描述神经元的兴奋与抑制。",
+          "coreQuestion": "能否用数学形式刻画神经元如何整合输入并产生输出？",
+          "breakthrough": "提出阈值型二值神经元模型，用加权求和加阈值判断表示神经元放电。",
+          "impact": "为感知机与人工神经网络提供了最早的形式化基础。",
+          "relatedConcepts": ["感知机", "激活函数"],
+          "sources": [
+            {
+              "title": "A Logical Calculus of the Ideas Immanent in Nervous Activity",
+              "author": "Warren S. McCulloch, Walter Pitts",
+              "year": 1943,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 1958,
+          "event": "感知机",
+          "summary": "Rosenblatt 提出感知机，首次让机器从样本中学习分类。",
+          "background": "在 M-P 神经元的基础上，研究者尝试让网络通过样本自动调整连接权重。Rosenblatt 在康奈尔航空实验室提出感知机。",
+          "coreQuestion": "机器能否从样例中自动学到一个线性分类边界？",
+          "breakthrough": "给出感知机学习规则，用误差修正权重，并实现了硬件化的感知机。",
+          "impact": "引发第一轮神经网络热潮，也暴露出无法处理异或等线性不可分问题的局限。",
+          "relatedConcepts": ["感知机", "激活函数"],
+          "sources": [
+            {
+              "title": "The Perceptron: A Probabilistic Model for Information Storage and Organization in the Brain",
+              "author": "Frank Rosenblatt",
+              "year": 1958,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 1986,
+          "event": "反向传播",
+          "summary": "Rumelhart、Hinton 与 Williams 让多层网络可以端到端训练。",
+          "background": "单层感知机无法解决非线性问题，而多层网络缺少高效的训练算法。",
+          "coreQuestion": "如何为多层网络高效计算每个权重的梯度？",
+          "breakthrough": "把链式法则系统化地用于误差反向传播，使多层网络的梯度计算变得可行。",
+          "impact": "成为深度学习训练的基础算法，推动了此后数十年的神经网络研究。",
+          "relatedConcepts": ["反向传播", "链式法则", "梯度下降"],
+          "sources": [
+            {
+              "title": "Learning representations by back-propagating errors",
+              "author": "David E. Rumelhart, Geoffrey E. Hinton, Ronald J. Williams",
+              "year": 1986,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 2006,
+          "event": "深度信念网络",
+          "summary": "Hinton 等提出逐层预训练，让深层网络重新变得可训练。",
+          "background": "20 世纪 90 年代到 2000 年代初，深层网络受困于梯度消失与数据不足，神经网络研究进入低潮。",
+          "coreQuestion": "深层网络能否通过逐层无监督预训练摆脱训练困难？",
+          "breakthrough": "提出深度信念网络的逐层预训练方法，再对整体网络进行微调。",
+          "impact": "重新点燃深度学习研究，为 2012 年之后的爆发奠定基础。",
+          "relatedConcepts": ["反向传播", "梯度下降"],
+          "sources": [
+            {
+              "title": "A Fast Learning Algorithm for Deep Belief Nets",
+              "author": "Geoffrey E. Hinton, Simon Osindero, Yee-Whye Teh",
+              "year": 2006,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 2012,
+          "event": "AlexNet 夺冠",
+          "summary": "AlexNet 在 ImageNet 竞赛中大幅领先，深度学习由此出圈。",
+          "background": "ImageNet 大规模图像数据集与 GPU 算力逐渐成熟，传统手工特征方法已接近瓶颈。",
+          "coreQuestion": "深度卷积网络能否在大规模图像分类上全面超越传统方法？",
+          "breakthrough": "用 GPU 训练深层卷积网络，结合 ReLU、Dropout 与数据增强，显著降低 ImageNet 错误率。",
+          "impact": "引发计算机视觉与深度学习的产业化浪潮。",
+          "relatedConcepts": ["反向传播", "激活函数"],
+          "sources": [
+            {
+              "title": "ImageNet Classification with Deep Convolutional Neural Networks",
+              "author": "Alex Krizhevsky, Ilya Sutskever, Geoffrey E. Hinton",
+              "year": 2012,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 2017,
+          "event": "Transformer",
+          "summary": "Vaswani 等提出完全基于注意力机制的 Transformer 架构。",
+          "background": "循环网络难以并行计算，长距离依赖的建模成本很高。",
+          "coreQuestion": "能否不依赖循环结构，仅用注意力机制建模序列？",
+          "breakthrough": "提出多头自注意力与位置编码，实现高度并行的序列建模。",
+          "impact": "成为大语言模型与多模态模型的主流架构基础。",
+          "relatedConcepts": ["Transformer", "注意力机制", "自注意力", "编码器"],
+          "sources": [
+            {
+              "title": "Attention Is All You Need",
+              "author": "Ashish Vaswani et al.",
+              "year": 2017,
+              "verified": true
+            }
+          ]
+        },
+        {
+          "year": 2022,
+          "event": "ChatGPT 发布",
+          "summary": "OpenAI 发布 ChatGPT，大语言模型进入公众视野。",
+          "background": "GPT-3 等大模型展示了规模扩展的能力，但缺少面向公众的对话产品。",
+          "coreQuestion": "如何让大语言模型以稳定的对话方式服务普通用户？",
+          "breakthrough": "用人类反馈强化学习对齐模型，并以对话产品形态开放试用。",
+          "impact": "推动生成式 AI 的全球普及，也带动了对齐与可靠性研究热潮。",
+          "relatedConcepts": ["Transformer", "注意力机制"],
+          "sources": [
+            {
+              "title": "Introducing ChatGPT",
+              "author": "OpenAI",
+              "year": 2022,
+              "verified": true
+            }
+          ]
+        }
+      ]
+    }
+  }
+]

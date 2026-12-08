@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#05071A">
+  <meta name="description" content="登录知境 AI，继续探索知识星球与科研时光机。">
+  <title>登录 · 知境 AI</title>
+  <link rel="stylesheet" href="assets/mindspace.css">
+</head>
+<body data-page="login">
+  <main class="login-page" data-od-id="login-page">
+    <a class="brand login-brand" href="index.html" aria-label="返回知境 AI 首页" data-od-id="login-brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(-27 12 12)"/></svg>
+      </span>
+      <span class="brand-copy"><strong>知境 AI</strong><small>MINDSPACE AI</small></span>
+    </a>
+    <div class="login-layout">
+      <section class="login-story" aria-labelledby="login-story-title" data-od-id="login-introduction">
+        <p class="eyebrow">MINDSPACE · LEARN THROUGH CONNECTION</p>
+        <h1 id="login-story-title">让每一次探索<br><span>都有迹可循</span></h1>
+        <p class="login-story-copy">登录后继续整理你的知识脉络，在科研时间线上发现新的连接。</p>
+        <div class="login-orbit" aria-hidden="true">
+          <span class="login-orbit-ring ring-one"></span>
+          <span class="login-orbit-ring ring-two"></span>
+          <span class="login-planet"></span>
+          <i class="orbit-point point-one"></i>
+          <i class="orbit-point point-two"></i>
+          <i class="orbit-point point-three"></i>
+        </div>
+        <p class="login-story-note">知识星球 <span>·</span> 科研时光机</p>
+      </section>
+      <section class="panel login-panel" aria-labelledby="login-title" data-od-id="login-form-panel">
+        <header class="login-panel-heading">
+          <p class="eyebrow">欢迎回到知境</p>
+          <h2 id="login-title">登录你的空间</h2>
+          <p>继续探索知识之间的联系</p>
+        </header>
+        <div class="login-methods" role="tablist" aria-label="登录方式">
+          <button type="button" class="login-method active" role="tab" aria-selected="true" data-login-method="email">邮箱登录</button>
+          <button type="button" class="login-method" role="tab" aria-selected="false" data-login-method="code">邮箱验证码</button>
+        </div>
+        <form id="login-form" class="login-form" novalidate data-od-id="login-form">
+          <div class="login-field" data-field="email">
+            <label for="login-email">邮箱地址</label>
+            <input class="input" id="login-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required aria-describedby="email-error">
+            <small class="field-error" id="email-error" aria-live="polite"></small>
+          </div>
+          <div class="login-field" data-field="password">
+            <div class="field-label-row">
+              <label for="login-password">登录密码</label>
+              <button type="button" class="text-action" data-action="forgot-password">忘记密码？</button>
+            </div>
+            <div class="password-wrap">
+              <input class="input" id="login-password" name="password" type="password" autocomplete="current-password" placeholder="请输入密码" minlength="8" required aria-describedby="password-error">
+              <button class="password-toggle" type="button" aria-label="显示密码" aria-pressed="false" data-action="toggle-password">显示</button>
+            </div>
+            <small class="field-error" id="password-error" aria-live="polite"></small>
+          </div>
+          <label class="remember-option">
+            <input type="checkbox" name="remember" checked>
+            <span class="checkmark" aria-hidden="true"></span>
+            <span>保持登录状态</span>
+          </label>
+          <button class="button primary login-submit" type="submit" data-od-id="login-submit">登录</button>
+          <p class="login-feedback" id="login-feedback" role="status" aria-live="polite"></p>
+        </form>
+        <div class="login-divider"><span>或</span></div>
+        <button type="button" class="button secondary guest-button" data-action="guest">以访客身份继续</button>
+        <p class="login-signup-note">还没有空间？<button type="button" class="text-action" data-action="signup">创建账户</button></p>
+        <p class="login-privacy">继续即表示你同意我们的<a href="profile.html">隐私说明</a>与<a href="profile.html">使用条款</a>。</p>
+      </section>
+    </div>
+    <footer class="login-footer">
+      <span>知境 AI · 探索知识的无限可能</span>
+      <a href="index.html">返回首页</a>
+    </footer>
+  </main>
+  <nav class="mobile-tabs" aria-label="底部导航">
+    <a href="index.html" data-nav="home">
+      <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-6v-7h-4v7H4a1 1 0 0 1-1-1z"/></svg>
+      <span>首页</span>
+    </a>
+    <a href="knowledge-sphere.html" data-nav="sphere">
+      <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><ellipse cx="12" cy="12" rx="10" ry="4.1" transform="rotate(-27 12 12)"/></svg>
+      <span>星球</span>
+    </a>
+    <a href="timeline.html" data-nav="timeline">
+      <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2M7 4 4 7m13-3 3 3"/></svg>
+      <span>时光机</span>
+    </a>
+    <a href="profile.html" data-nav="profile">
+      <svg class="ui-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>
+      <span>我的</span>
+    </a>
+  </nav>
+  <script src="assets/login.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,166 @@
+[
+  {
+    "topic": "深度学习",
+    "aliases": ["深度学习基础"],
+    "graph": {
+      "topic": "深度学习",
+      "nodes": [
+        {
+          "id": "backprop",
+          "name": "反向传播",
+          "category": "方法算法",
+          "intro": "反向传播是训练人工神经网络的核心算法。它从损失函数出发，利用链式法则逐层计算参数梯度，再由优化器更新权重；现代深度学习框架的自动微分都以它为基础。",
+          "keyPoints": ["从损失函数反向逐层计算参数梯度", "以链式法则分解复合函数的导数", "与梯度下降配合完成参数更新"],
+          "sources": [{ "title": "Learning representations by back-propagating errors", "author": "Rumelhart, Hinton, Williams", "year": 1986, "verified": true }]
+        },
+        {
+          "id": "gradient",
+          "name": "梯度下降",
+          "category": "方法算法",
+          "intro": "梯度下降是沿损失函数负梯度方向迭代更新参数的优化方法。学习率决定每一步的步长，过大容易震荡，过小收敛缓慢；它是最优化与神经网络训练的基础算法。",
+          "keyPoints": ["沿负梯度方向迭代更新参数", "学习率控制每次更新的步长", "随机梯度下降用小批量估计梯度"],
+          "sources": [{ "title": "Méthode générale pour la résolution des systèmes d'équations simultanées", "author": "Augustin-Louis Cauchy", "year": 1847, "verified": true }]
+        },
+        {
+          "id": "chain",
+          "name": "链式法则",
+          "category": "理论定理",
+          "intro": "链式法则是求复合函数导数的基本规则。它把一个复杂函数的导数拆解为各层导数的组合，使多层网络的梯度可以逐层回传；没有它就无法高效计算深层网络的梯度。",
+          "keyPoints": ["复合函数导数等于各层导数相乘", "支撑反向传播逐层求梯度", "是自动微分实现的核心数学工具"],
+          "sources": [{ "title": "Calculus: Early Transcendentals", "author": "James Stewart", "year": 2015, "verified": true }]
+        },
+        {
+          "id": "loss",
+          "name": "损失函数",
+          "category": "基础概念",
+          "intro": "损失函数衡量模型预测与真实目标之间的差异。训练过程就是不断最小化损失函数的过程，不同任务会选择不同的损失形式；它决定了梯度下降优化的方向。",
+          "keyPoints": ["量化预测值与真实标签的差异", "回归常用均方误差，分类常用交叉熵", "损失曲面决定优化的难度与稳定性"],
+          "sources": [{ "title": "Pattern Recognition and Machine Learning", "author": "Christopher M. Bishop", "year": 2006, "verified": true }]
+        },
+        {
+          "id": "transformer",
+          "name": "Transformer",
+          "category": "模型架构",
+          "intro": "Transformer 是 2017 年提出的序列建模架构，完全基于注意力机制，摆脱了循环结构。它支持并行计算，成为大语言模型的主流基础架构；编码器与解码器都由多层自注意力与前馈网络堆叠而成。",
+          "keyPoints": ["自注意力机制", "多头注意力", "位置编码"],
+          "sources": [{ "title": "Attention Is All You Need", "author": "Vaswani et al.", "year": 2017, "verified": true }]
+        },
+        {
+          "id": "attention",
+          "name": "注意力机制",
+          "category": "基础概念",
+          "intro": "注意力机制根据查询与键的相关程度，对值进行加权聚合。它让模型在处理一个位置时动态关注其他位置的信息；该机制最早在机器翻译中显著提升了长句建模效果。",
+          "keyPoints": ["用查询与键的相似度计算注意力权重", "对值加权求和得到上下文表示", "缓解长距离依赖的信息衰减"],
+          "sources": [{ "title": "Neural Machine Translation by Jointly Learning to Align and Translate", "author": "Bahdanau, Cho, Bengio", "year": 2014, "verified": true }]
+        },
+        {
+          "id": "perceptron",
+          "name": "感知机",
+          "category": "基础概念",
+          "intro": "感知机是 1958 年提出的早期神经网络模型。它通过加权输入与阈值完成简单的线性二分类；单层感知机无法解决异或问题，这一局限推动了多层网络与反向传播的研究。",
+          "keyPoints": ["对输入加权求和后经阈值输出", "只能划分线性可分的数据", "是后续多层神经网络的前身"],
+          "sources": [{ "title": "The perceptron: a probabilistic model for information storage and organization in the brain", "author": "Frank Rosenblatt", "year": 1958, "verified": true }]
+        },
+        {
+          "id": "activation",
+          "name": "激活函数",
+          "category": "基础概念",
+          "intro": "激活函数为神经网络引入非线性表达能力。没有非线性激活，多层网络等价于单层线性变换；常见选择包括 ReLU、Sigmoid 与 Tanh。",
+          "keyPoints": ["引入非线性，提升模型表达能力", "ReLU 缓解深层网络的梯度消失", "激活函数的导数参与反向传播"],
+          "sources": [{ "title": "Deep Learning", "author": "Ian Goodfellow, Yoshua Bengio, Aaron Courville", "year": 2016, "verified": true }]
+        },
+        {
+          "id": "optimizer",
+          "name": "优化器",
+          "category": "方法算法",
+          "intro": "优化器依据梯度信息更新模型参数，是训练流程的执行者。SGD、Momentum、Adam 等不同优化器在收敛速度与稳定性上各有取舍；选择合适优化器会直接影响训练效果。",
+          "keyPoints": ["按梯度更新模型参数", "Adam 结合动量与自适应学习率", "学习率调度影响收敛稳定性"],
+          "sources": [{ "title": "Adam: A Method for Stochastic Optimization", "author": "Kingma, Ba", "year": 2014, "verified": true }]
+        },
+        {
+          "id": "pytorch",
+          "name": "PyTorch",
+          "category": "工具框架",
+          "intro": "PyTorch 是支持动态计算图的开源深度学习框架。它提供自动微分、张量计算与丰富的模型组件，广泛用于研究与工程实践；动态图机制让调试网络结构更加直观。",
+          "keyPoints": ["动态计算图便于调试", "autograd 自动完成反向传播", "内置优化器与神经网络模块"],
+          "sources": [{ "title": "PyTorch: An Imperative Style, High-Performance Deep Learning Library", "author": "Paszke et al.", "year": 2019, "verified": true }]
+        },
+        {
+          "id": "residual",
+          "name": "残差连接",
+          "category": "方法算法",
+          "intro": "残差连接通过捷径把输入直接加到输出上。它缓解了深层网络的梯度消失与退化问题，使上百层的网络可以稳定训练；ResNet 是这一思想的代表工作。",
+          "keyPoints": ["用捷径路径传递原始输入", "缓解深层网络的梯度消失", "支撑超深网络的稳定训练"],
+          "sources": [{ "title": "Deep Residual Learning for Image Recognition", "author": "He, Zhang, Ren, Sun", "year": 2015, "verified": true }]
+        },
+        {
+          "id": "self-attention",
+          "name": "自注意力",
+          "category": "基础概念",
+          "intro": "自注意力让序列中的每个位置聚合自身上下文的信息。它通过同一序列内的查询、键、值计算权重，不依赖循环结构；它是 Transformer 的核心组件。",
+          "keyPoints": ["序列内部各位置互相计算注意力", "支持并行处理整段序列", "是 Transformer 的核心组件"],
+          "sources": [{ "title": "Attention Is All You Need", "author": "Vaswani et al.", "year": 2017, "verified": true }]
+        },
+        {
+          "id": "encoder",
+          "name": "编码器",
+          "category": "模型架构",
+          "intro": "编码器把输入序列转换为上下文表征。它通常由多层自注意力与前馈网络组成，每层都配有残差连接与归一化；编码结果供解码器或下游任务使用。",
+          "keyPoints": ["将输入序列编码为上下文表示", "由多层自注意力与前馈网络堆叠", "输出供解码器或下游任务使用"],
+          "sources": [{ "title": "Attention Is All You Need", "author": "Vaswani et al.", "year": 2017, "verified": true }]
+        },
+        {
+          "id": "decoder",
+          "name": "解码器",
+          "category": "基础概念",
+          "intro": "解码器根据编码结果逐步生成目标序列。生成每个位置时，它先对已生成内容做自注意力，再对编码器输出做交叉注意力；掩码机制保证不会看到未来的词。",
+          "keyPoints": ["自回归地逐词生成目标序列", "通过交叉注意力读取编码器输出", "掩码避免看到未来位置"],
+          "sources": [{ "title": "Attention Is All You Need", "author": "Vaswani et al.", "year": 2017, "verified": true }]
+        },
+        {
+          "id": "hinton",
+          "name": "Hinton",
+          "category": "人物里程碑",
+          "intro": "Geoffrey Hinton 是神经网络与深度学习领域的代表性学者。他参与提出反向传播的重要工作，并推动了深度信念网络与深度学习复兴；2018 年他获得图灵奖。",
+          "keyPoints": ["1986 年参与提出反向传播", "推动深度信念网络与深度学习复兴", "2018 年获图灵奖"],
+          "sources": [{ "title": "Learning representations by back-propagating errors", "author": "Rumelhart, Hinton, Williams", "year": 1986, "verified": true }]
+        },
+        {
+          "id": "paper",
+          "name": "2017 论文",
+          "category": "理论定理",
+          "intro": "这里指 2017 年的论文《Attention Is All You Need》。它提出完全基于注意力机制的 Transformer 架构，取代了循环与卷积结构；该论文奠定了此后大语言模型的基础。",
+          "keyPoints": ["提出 Transformer 架构", "完全基于注意力，去除循环结构", "成为大语言模型的基础论文"],
+          "sources": [{ "title": "Attention Is All You Need", "author": "Vaswani et al.", "year": 2017, "verified": true }]
+        }
+      ],
+      "edges": [
+        { "from": "backprop", "to": "chain", "type": "依赖", "desc": "反向传播依赖链式法则，把复合函数的梯度逐层分解计算。" },
+        { "from": "backprop", "to": "gradient", "type": "应用", "desc": "反向传播算出的梯度交给梯度下降，用来更新网络权重。" },
+        { "from": "backprop", "to": "loss", "type": "依赖", "desc": "反向传播从损失函数对输出的偏导开始，向前逐层回传误差。" },
+        { "from": "backprop", "to": "residual", "type": "演进", "desc": "残差连接在反向传播基础上改进了深层网络的梯度传递路径。" },
+        { "from": "backprop", "to": "transformer", "type": "应用", "desc": "Transformer 的训练依靠反向传播计算全部参数梯度。" },
+        { "from": "gradient", "to": "optimizer", "type": "组成", "desc": "优化器以梯度下降为基本更新规则，并加入动量等改进。" },
+        { "from": "loss", "to": "gradient", "type": "依赖", "desc": "损失函数决定梯度下降所优化的目标方向。" },
+        { "from": "transformer", "to": "attention", "type": "组成", "desc": "Transformer 以注意力机制作为核心计算单元。" },
+        { "from": "transformer", "to": "self-attention", "type": "组成", "desc": "Transformer 的编码器与解码器都由多层自注意力堆叠而成。" },
+        { "from": "transformer", "to": "encoder", "type": "组成", "desc": "编码器是 Transformer 中负责理解输入序列的组成部分。" },
+        { "from": "transformer", "to": "decoder", "type": "组成", "desc": "解码器是 Transformer 中负责生成目标序列的组成部分。" },
+        { "from": "transformer", "to": "paper", "type": "相关", "desc": "Transformer 架构由 2017 年论文《Attention Is All You Need》首次提出。" },
+        { "from": "perceptron", "to": "backprop", "type": "演进", "desc": "感知机是反向传播的前身，反向传播解决了多层感知机难以训练的问题。" },
+        { "from": "activation", "to": "backprop", "type": "组成", "desc": "激活函数的导数参与反向传播的逐层梯度计算。" },
+        { "from": "pytorch", "to": "backprop", "type": "应用", "desc": "PyTorch 的 autograd 自动实现反向传播，无需手写梯度公式。" },
+        { "from": "hinton", "to": "paper", "type": "对比", "desc": "Hinton 参与的是 1986 年反向传播论文，并非 2017 年 Transformer 论文的作者。" },
+        { "from": "chain", "to": "gradient", "type": "依赖", "desc": "链式法则是计算梯度下降所需梯度的数学基础。" },
+        { "from": "attention", "to": "self-attention", "type": "组成", "desc": "自注意力是注意力机制在序列内部计算权重的一种实现形式。" },
+        { "from": "self-attention", "to": "paper", "type": "相关", "desc": "自注意力是 2017 年 Transformer 论文的核心创新点。" },
+        { "from": "residual", "to": "transformer", "type": "应用", "desc": "Transformer 的每个子层都采用残差连接以稳定深层训练。" },
+        { "from": "optimizer", "to": "pytorch", "type": "应用", "desc": "PyTorch 内置 SGD、Adam 等优化器实现供训练直接调用。" },
+        { "from": "hinton", "to": "perceptron", "type": "相关", "desc": "Hinton 延续了感知机开创的连接主义研究路线。" },
+        { "from": "activation", "to": "loss", "type": "相关", "desc": "激活函数限定输出范围，直接影响损失函数的取值。" },
+        { "from": "decoder", "to": "attention", "type": "应用", "desc": "解码器生成每个词时对编码器输出做注意力加权，读取相关上下文。" },
+        { "from": "encoder", "to": "self-attention", "type": "组成", "desc": "编码器由多层自注意力与前馈网络组成。" }
+      ]
+    }
+  }
+]
