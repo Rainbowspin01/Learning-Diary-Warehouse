@@ -5,7 +5,9 @@
  *
  * - POST /api/ask    无状态转发 DeepSeek chat/completions，不保存对话
  * - POST /api/search 纯规则判定搜索意图，不调用模型
- * - POST /api/graph  知识星图生成：SQLite 缓存优先，未命中再调用模型
+ * - POST /api/graph  知识星图生成：缓存命中直接返回，未命中创建异步任务并返回 jobId
+ * - GET  /api/graph/status?jobId= 查询异步任务状态（pending / running / done / error）
+ * - POST /api/timeline 科研时光机生成：与星图同一套异步任务机制
  * - 其余请求返回 frontend/ 下的静态资源，保证前端与接口同域部署
  *
  * 安全约定：
@@ -14,10 +16,26 @@
  */
 
 const http = require('node:http');
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const fsp = require('node:fs/promises');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
+
+/**
+ * node:sqlite 自 Node 22.5 起才是内置模块。这里惰性加载：
+ * 缺失时降级为进程内存缓存，保证在 Node 20 运行时也能正常启动。
+ */
+let DatabaseSync = null;
+
+function loadSqlite() {
+  if (DatabaseSync) return DatabaseSync;
+  try {
+    DatabaseSync = require('node:sqlite').DatabaseSync;
+  } catch (error) {
+    log(`[cache] 当前运行时无 node:sqlite code=${(error && error.code) || 'unknown'}`);
+  }
+  return DatabaseSync;
+}
 
 /* ------------------------------------------------------------------ */
 /* 环境变量                                                            */
@@ -223,12 +241,17 @@ function graphRateLimitMinutes(ip) {
 /* 知识星图缓存（SQLite，进程内单连接）                                 */
 /* ------------------------------------------------------------------ */
 
-const DATA_DIR = path.join(__dirname, 'data');
+const SEED_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.MINDSPACE_DATA_DIR
+  ? path.resolve(process.env.MINDSPACE_DATA_DIR)
+  : SEED_DIR;
 const DB_PATH = path.join(DATA_DIR, 'mindspace.db');
-const GRAPH_SEED_FILE = path.join(DATA_DIR, 'seed-graphs.json');
-const TIMELINE_SEED_FILE = path.join(DATA_DIR, 'seed-timelines.json');
+const GRAPH_SEED_FILE = path.join(SEED_DIR, 'seed-graphs.json');
+const TIMELINE_SEED_FILE = path.join(SEED_DIR, 'seed-timelines.json');
 
 let graphDb = null;
+let cacheBackend = 'none';
+const memoryCache = { graphs: new Map(), timelines: new Map() };
 
 function normalizeTopicKey(topic) {
   const base = String(topic).trim().toLowerCase().replace(/\s+/g, '');
@@ -290,29 +313,41 @@ function migrateTopicAliases() {
 }
 
 function openGraphDb() {
-  try {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
-    graphDb = new DatabaseSync(DB_PATH);
-    graphDb.exec(
-      'CREATE TABLE IF NOT EXISTS graphs (topic_key TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL)',
-    );
-    graphDb.exec(
-      'CREATE TABLE IF NOT EXISTS timelines (topic_key TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL)',
-    );
-    migrateTopicAliases();
-    seedGraphCache();
-    seedTimelineCache();
-    return graphDb;
-  } catch (error) {
-    graphDb = null;
-    log(`[graph] SQLite 不可用 code=${(error && error.code) || 'unknown'}，本次以无缓存模式运行`);
-    return null;
+  // MINDSPACE_CACHE=memory 用于在没有 node:sqlite 的运行时（如 Node 20）本地验证降级路径
+  const Sqlite = process.env.MINDSPACE_CACHE === 'memory' ? null : loadSqlite();
+  if (Sqlite) {
+    try {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+      graphDb = new Sqlite(DB_PATH);
+      graphDb.exec(
+        'CREATE TABLE IF NOT EXISTS graphs (topic_key TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL)',
+      );
+      graphDb.exec(
+        'CREATE TABLE IF NOT EXISTS timelines (topic_key TEXT PRIMARY KEY, data TEXT NOT NULL, created_at TEXT NOT NULL)',
+      );
+      migrateTopicAliases();
+      seedGraphCache();
+      seedTimelineCache();
+      cacheBackend = 'sqlite';
+      log(`[cache] backend=sqlite path=${DB_PATH}`);
+      return graphDb;
+    } catch (error) {
+      graphDb = null;
+      log(`[cache] SQLite 不可用 code=${(error && error.code) || 'unknown'}，降级为内存缓存`);
+    }
   }
+  cacheBackend = 'memory';
+  seedGraphCache();
+  seedTimelineCache();
+  log(
+    `[cache] backend=memory graphs=${memoryCache.graphs.size} timelines=${memoryCache.timelines.size}（实例回收后缓存丢失）`,
+  );
+  return null;
 }
 
 /** 把清洗后的预置星图写入缓存；同一份数据同时映射多个主题键 */
 function seedGraphCache() {
-  if (!graphDb || !fs.existsSync(GRAPH_SEED_FILE)) return;
+  if (!fs.existsSync(GRAPH_SEED_FILE)) return;
   let seed;
   try {
     seed = JSON.parse(fs.readFileSync(GRAPH_SEED_FILE, 'utf8'));
@@ -320,9 +355,11 @@ function seedGraphCache() {
     log('[graph] 种子数据解析失败，已跳过');
     return;
   }
-  const upsert = graphDb.prepare(
-    'INSERT INTO graphs (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO NOTHING',
-  );
+  const upsert = graphDb
+    ? graphDb.prepare(
+        'INSERT INTO graphs (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO NOTHING',
+      )
+    : null;
   const createdAt = new Date().toISOString();
   let count = 0;
   seed.forEach((entry) => {
@@ -331,7 +368,9 @@ function seedGraphCache() {
     const keys = [entry.topic, ...(Array.isArray(entry.aliases) ? entry.aliases : [])];
     keys.forEach((alias) => {
       if (typeof alias !== 'string' || !alias.trim()) return;
-      upsert.run(normalizeTopicKey(alias), payload, createdAt);
+      const key = normalizeTopicKey(alias);
+      if (upsert) upsert.run(key, payload, createdAt);
+      else if (!memoryCache.graphs.has(key)) memoryCache.graphs.set(key, { data: payload, createdAt });
       count += 1;
     });
   });
@@ -339,33 +378,46 @@ function seedGraphCache() {
 }
 
 function readGraphCache(topicKey) {
-  if (!graphDb) return null;
+  if (graphDb) {
+    try {
+      const row = graphDb.prepare('SELECT data, created_at FROM graphs WHERE topic_key = ?').get(topicKey);
+      if (!row || typeof row.data !== 'string') return null;
+      return { graph: JSON.parse(row.data), createdAt: row.created_at };
+    } catch {
+      log('[graph] 读取缓存失败，降级为重新生成');
+      return null;
+    }
+  }
+  const hit = memoryCache.graphs.get(topicKey);
+  if (!hit) return null;
   try {
-    const row = graphDb.prepare('SELECT data, created_at FROM graphs WHERE topic_key = ?').get(topicKey);
-    if (!row || typeof row.data !== 'string') return null;
-    return { graph: JSON.parse(row.data), createdAt: row.created_at };
+    return { graph: JSON.parse(hit.data), createdAt: hit.createdAt };
   } catch {
-    log('[graph] 读取缓存失败，降级为重新生成');
     return null;
   }
 }
 
 function writeGraphCache(topicKey, graph) {
-  if (!graphDb) return;
-  try {
-    graphDb
-      .prepare(
-        'INSERT INTO graphs (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO UPDATE SET data = excluded.data, created_at = excluded.created_at',
-      )
-      .run(topicKey, JSON.stringify(graph), new Date().toISOString());
-  } catch {
-    log('[graph] 写入缓存失败，本次结果仍正常返回');
+  const payload = JSON.stringify(graph);
+  const createdAt = new Date().toISOString();
+  if (graphDb) {
+    try {
+      graphDb
+        .prepare(
+          'INSERT INTO graphs (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO UPDATE SET data = excluded.data, created_at = excluded.created_at',
+        )
+        .run(topicKey, payload, createdAt);
+    } catch {
+      log('[graph] 写入缓存失败，本次结果仍正常返回');
+    }
+    return;
   }
+  memoryCache.graphs.set(topicKey, { data: payload, createdAt });
 }
 
 /** 把清洗后的预置时间轴写入缓存；同一份数据同时映射多个主题键 */
 function seedTimelineCache() {
-  if (!graphDb || !fs.existsSync(TIMELINE_SEED_FILE)) return;
+  if (!fs.existsSync(TIMELINE_SEED_FILE)) return;
   let seed;
   try {
     seed = JSON.parse(fs.readFileSync(TIMELINE_SEED_FILE, 'utf8'));
@@ -373,9 +425,11 @@ function seedTimelineCache() {
     log('[timeline] 种子数据解析失败，已跳过');
     return;
   }
-  const upsert = graphDb.prepare(
-    'INSERT INTO timelines (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO NOTHING',
-  );
+  const upsert = graphDb
+    ? graphDb.prepare(
+        'INSERT INTO timelines (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO NOTHING',
+      )
+    : null;
   const createdAt = new Date().toISOString();
   let count = 0;
   seed.forEach((entry) => {
@@ -384,7 +438,9 @@ function seedTimelineCache() {
     const keys = [entry.topic, ...(Array.isArray(entry.aliases) ? entry.aliases : [])];
     keys.forEach((alias) => {
       if (typeof alias !== 'string' || !alias.trim()) return;
-      upsert.run(normalizeTopicKey(alias), payload, createdAt);
+      const key = normalizeTopicKey(alias);
+      if (upsert) upsert.run(key, payload, createdAt);
+      else if (!memoryCache.timelines.has(key)) memoryCache.timelines.set(key, { data: payload, createdAt });
       count += 1;
     });
   });
@@ -392,28 +448,41 @@ function seedTimelineCache() {
 }
 
 function readTimelineCache(topicKey) {
-  if (!graphDb) return null;
+  if (graphDb) {
+    try {
+      const row = graphDb.prepare('SELECT data, created_at FROM timelines WHERE topic_key = ?').get(topicKey);
+      if (!row || typeof row.data !== 'string') return null;
+      return { timeline: JSON.parse(row.data), createdAt: row.created_at };
+    } catch {
+      log('[timeline] 读取缓存失败，降级为重新生成');
+      return null;
+    }
+  }
+  const hit = memoryCache.timelines.get(topicKey);
+  if (!hit) return null;
   try {
-    const row = graphDb.prepare('SELECT data, created_at FROM timelines WHERE topic_key = ?').get(topicKey);
-    if (!row || typeof row.data !== 'string') return null;
-    return { timeline: JSON.parse(row.data), createdAt: row.created_at };
+    return { timeline: JSON.parse(hit.data), createdAt: hit.createdAt };
   } catch {
-    log('[timeline] 读取缓存失败，降级为重新生成');
     return null;
   }
 }
 
 function writeTimelineCache(topicKey, timeline) {
-  if (!graphDb) return;
-  try {
-    graphDb
-      .prepare(
-        'INSERT INTO timelines (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO UPDATE SET data = excluded.data, created_at = excluded.created_at',
-      )
-      .run(topicKey, JSON.stringify(timeline), new Date().toISOString());
-  } catch {
-    log('[timeline] 写入缓存失败，本次结果仍正常返回');
+  const payload = JSON.stringify(timeline);
+  const createdAt = new Date().toISOString();
+  if (graphDb) {
+    try {
+      graphDb
+        .prepare(
+          'INSERT INTO timelines (topic_key, data, created_at) VALUES (?, ?, ?) ON CONFLICT(topic_key) DO UPDATE SET data = excluded.data, created_at = excluded.created_at',
+        )
+        .run(topicKey, payload, createdAt);
+    } catch {
+      log('[timeline] 写入缓存失败，本次结果仍正常返回');
+    }
+    return;
   }
+  memoryCache.timelines.set(topicKey, { data: payload, createdAt });
 }
 
 /* ------------------------------------------------------------------ */
@@ -537,7 +606,7 @@ const GRAPH_DETAIL_PROMPT = [
   '目标结构示例：',
   '{"edges":[{"from":"backprop","to":"chain","type":"前置","desc":"链式法则是学习反向传播前需要先掌握的求导规则。"}],"details":[{"id":"backprop","keyPoints":["通过链式法则逐层计算损失对权重的梯度。","将误差从输出层反向传递到输入层。","与梯度下降配合迭代优化网络参数。"],"prerequisites":["链式法则"],"sources":[{"title":"Learning representations by back-propagating errors","author":"Rumelhart, Hinton, Williams","year":1986,"verified":true}]}]}',
   '硬性约束：',
-  '1. edges 15—18 条；from / to 必须是输入节点清单里的 id，禁止自关联与重复边。',
+  '1. edges 14—16 条；from / to 必须是输入节点清单里的 id，禁止自关联与重复边。',
   '2. type 只能取以下 6 种，并严格按定义与方向使用：',
   '   - 前置：A 是学 B 之前需要先懂的，from=A，to=B；',
   '   - 依赖：A 的成立以 B 为条件，from=A，to=B；',
@@ -545,9 +614,9 @@ const GRAPH_DETAIL_PROMPT = [
   '   - 应用：A 作用于/应用于 B，方向 from=A，to=B；',
   '   - 影响：A 推动了 B 的出现，from=A，to=B；',
   '   - 相关：仅在以上都不适用时使用。',
-  '3. desc 必须写清具体关系（20—50 字），禁止「在概念或应用场景上相关」这类套话。',
+  '3. desc 必须写清具体关系（16—35 字），禁止「在概念或应用场景上相关」这类套话。',
   '4. details 必须覆盖输入清单中的每一个节点 id，一个都不能少。',
-  '5. keyPoints 必须恰好 3 条，每条 10—25 字，尽量简短。',
+  '5. keyPoints 必须恰好 3 条，每条 10—18 字，尽量简短。',
   '6. prerequisites 必须给出且不能为空：取值为输入节点清单里的 name（不是 id），每个节点只写 1—2 个最直接的前置，不能包含自己。',
   '7. sources 每个节点最多 1 条，只写你有把握的真实文献；没有把握时省略 sources 或写空数组；禁止编造论文、作者、年份。',
   '8. 注意年代与因果：感知机（1958）是反向传播（1986）的前身，不能写成它的后续发展；不得出现年代倒置。',
@@ -675,15 +744,12 @@ function validateDetailsPayload(data, nodes) {
       ? detail.keyPoints.filter((point) => typeof point === 'string' && point.trim()).map((point) => point.trim())
       : [];
     if (keyPoints.length !== 3) reasons.push(`${label}的 keyPoints 必须恰好 3 条`);
-    const prerequisites = Array.isArray(detail.prerequisites)
+    const declared = Array.isArray(detail.prerequisites)
       ? detail.prerequisites.filter((item) => typeof item === 'string' && item.trim()).map((item) => item.trim())
       : [];
-    if (!prerequisites.length) reasons.push(`${label}缺少 prerequisites`);
     const selfName = (nodes.find((node) => node.id === id) || {}).name || '';
-    prerequisites.forEach((name) => {
-      if (name === selfName) reasons.push(`${label}的 prerequisites 不能包含自身`);
-      else if (!nameSet.has(name)) reasons.push(`${label}的 prerequisites「${name}」不在节点清单中`);
-    });
+    // prerequisites 缺失或指向不存在的节点时，剔除无效项后由关系边回填，不再整步重试
+    const prerequisites = declared.filter((name) => name !== selfName && nameSet.has(name));
     const sources = (Array.isArray(detail.sources) ? detail.sources : [])
       .map((source) => ({
         title: typeof source?.title === 'string' ? source.title.trim() : '',
@@ -764,7 +830,7 @@ async function generateDetails(topic, nodes) {
     const user = [
       `主题：${topic}`,
       `节点清单 JSON：${JSON.stringify(list)}`,
-      downgrade ? '这是重试：edges 只输出 15 条左右（12—16 条即可），keyPoints 每条不超过 20 字，prerequisites 每个节点只写 1 个，保证 JSON 完整。' : '',
+      downgrade ? '这是重试：edges 只输出 14 条左右（12—16 条即可），keyPoints 每条不超过 18 字，prerequisites 每个节点只写 1 个，sources 仍尽量给每个节点保留 1 条，保证 JSON 完整。' : '',
       feedback,
     ].filter(Boolean).join('\n\n');
     const meta = {};
@@ -853,7 +919,7 @@ async function completeGraphGaps(topic, nodes, details, gaps) {
       { role: 'system', content: GRAPH_GAP_PROMPT },
       { role: 'user', content: user },
     ],
-    { maxTokens: 4000, timeoutMs: LIMITS.graphStepTimeoutMs, tag: 'graph-gaps', json: true },
+    { maxTokens: 8000, timeoutMs: LIMITS.graphStepTimeoutMs, tag: 'graph-gaps', json: true },
   );
   if (!raw) {
     log('[graph-gaps] 补全请求失败');
@@ -904,6 +970,31 @@ async function completeGraphGaps(topic, nodes, details, gaps) {
   return filled;
 }
 
+/** prerequisites 缺失时，用生成出的关系边回填：依赖出边的目标、依赖/前置入边的来源即前置知识 */
+function fillPrerequisitesFromEdges(nodes, edges, details) {
+  const nameById = new Map(nodes.map((node) => [node.id, node.name]));
+  let filled = 0;
+  nodes.forEach((node) => {
+    const detail = details.get(node.id);
+    if (!detail || detail.prerequisites.length) return;
+    const names = [];
+    edges.forEach((edge) => {
+      const candidates = [];
+      if (edge.type === '依赖' && edge.from === node.id) candidates.push(edge.to);
+      if ((edge.type === '依赖' || edge.type === '前置') && edge.to === node.id) candidates.push(edge.from);
+      candidates.forEach((id) => {
+        const name = nameById.get(id);
+        if (name && name !== node.name && !names.includes(name)) names.push(name);
+      });
+    });
+    if (names.length) {
+      detail.prerequisites = names.slice(0, 3);
+      filled += 1;
+    }
+  });
+  return filled;
+}
+
 /** 补全后仍有多个节点缺来源时，裁掉关联最少的多余节点，保证全图「资料暂缺」不超过 1 处 */
 function pruneGraphGaps(nodes, edges, details, gaps) {
   const missing = nodes.filter(
@@ -921,6 +1012,157 @@ function pruneGraphGaps(nodes, edges, details, gaps) {
     edges: edges.filter((edge) => !dropped.has(edge.from) && !dropped.has(edge.to)),
     removed: dropped.size,
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* 异步生成任务：内存 job 表（pending / running / done / error）          */
+/* POST 立即返回 jobId，GET /api/<type>/status?jobId= 轮询               */
+/* ------------------------------------------------------------------ */
+
+const JOBS = new Map();
+const JOB_TTL_MS = 30 * 60 * 1000; // 结果在内存中保留 30 分钟，供切页后恢复查询
+const JOB_LIMIT = 200;             // 上限保护，超出时淘汰最久未更新的任务
+
+function pruneJobs() {
+  const now = Date.now();
+  for (const [id, job] of JOBS) {
+    if (now - job.updatedAt > JOB_TTL_MS) JOBS.delete(id);
+  }
+  if (JOBS.size <= JOB_LIMIT) return;
+  const stale = [...JOBS.values()].sort((a, b) => a.updatedAt - b.updatedAt).slice(0, JOBS.size - JOB_LIMIT);
+  stale.forEach((job) => JOBS.delete(job.id));
+}
+
+function createJob(type, topic, fallbackMessage, runner) {
+  pruneJobs();
+  const job = {
+    id: `job_${crypto.randomUUID().replace(/-/g, '').slice(0, 20)}`,
+    type,
+    topic,
+    status: 'pending',
+    stage: 'nodes',
+    result: null,
+    message: '',
+    code: '',
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
+  };
+  JOBS.set(job.id, job);
+  setImmediate(async () => {
+    job.status = 'running';
+    job.updatedAt = Date.now();
+    try {
+      job.result = await runner(job);
+      job.status = 'done';
+    } catch (error) {
+      job.status = 'error';
+      job.message = (error && error.message) || fallbackMessage;
+      job.code = (error && error.code) || 'GEN_FAILED';
+      log(`[job] ${type} failed code=${job.code} elapsed=${Math.round((Date.now() - job.createdAt) / 1000)}s`);
+    } finally {
+      job.updatedAt = Date.now();
+    }
+  });
+  return job;
+}
+
+const jobElapsed = (job) => Math.max(0, Math.round((Date.now() - job.createdAt) / 1000));
+
+function jobFailure(message, code) {
+  const error = new Error(message);
+  error.code = code || 'GEN_FAILED';
+  return error;
+}
+
+/** 统一的任务状态响应：done 返回完整结果，error 返回人话提示，其余返回阶段与已等待秒数 */
+function sendJobStatus(res, job, payloadKey) {
+  const base = { status: job.status, stage: job.status === 'done' ? 'done' : job.stage, elapsed: jobElapsed(job), topic: job.topic };
+  if (job.status === 'done') {
+    return sendJson(res, 200, { ok: true, source: 'generated', jobId: job.id, ...base, [payloadKey]: job.result });
+  }
+  if (job.status === 'error') {
+    return sendJson(res, 200, { ok: false, jobId: job.id, ...base, code: job.code, message: job.message });
+  }
+  return sendJson(res, 200, { ok: true, jobId: job.id, ...base });
+}
+
+function readJobQuery(req) {
+  return new URL(req.url, 'http://localhost').searchParams.get('jobId') || '';
+}
+
+function handleGraphStatus(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { ok: false, message: '仅支持 GET 请求' });
+  const job = JOBS.get(readJobQuery(req));
+  if (!job || job.type !== 'graph') {
+    return sendJson(res, 404, { ok: false, status: 'error', code: 'JOB_NOT_FOUND', message: '任务不存在或已过期，请重新生成' });
+  }
+  return sendJobStatus(res, job, 'graph');
+}
+
+function handleTimelineStatus(req, res) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { ok: false, message: '仅支持 GET 请求' });
+  const job = JOBS.get(readJobQuery(req));
+  if (!job || job.type !== 'timeline') {
+    return sendJson(res, 404, { ok: false, status: 'error', code: 'JOB_NOT_FOUND', message: '任务不存在或已过期，请重新生成' });
+  }
+  return sendJobStatus(res, job, 'timeline');
+}
+
+/** 星图异步任务体：两步生成 + 质量闸门 + 写缓存，逻辑与同步版本完全一致 */
+async function runGraphGeneration(job, topic, topicKey, force) {
+  const startedAt = Date.now();
+  job.stage = 'nodes';
+  job.updatedAt = Date.now();
+
+  const nodeResult = await generateNodes(topic);
+  if (!nodeResult) {
+    log(`[graph] 节点步骤失败 elapsed=${Date.now() - startedAt}ms`);
+    throw jobFailure(MSG.graphFailed);
+  }
+
+  job.stage = 'details';
+  job.updatedAt = Date.now();
+  const detailResult = await generateDetails(topic, nodeResult.nodes);
+  if (!detailResult) {
+    log(`[graph] 关系步骤失败 nodes=${nodeResult.nodes.length} elapsed=${Date.now() - startedAt}ms`);
+    throw jobFailure(MSG.graphFailed);
+  }
+
+  job.stage = 'verify';
+  job.updatedAt = Date.now();
+  const prerequisitesFilled = fillPrerequisitesFromEdges(nodeResult.nodes, detailResult.edges, detailResult.details);
+  if (prerequisitesFilled) log(`[graph] prerequisites 由关系回填 n=${prerequisitesFilled}`);
+  const gaps = inspectGraphGaps(topic, nodeResult.nodes, detailResult.edges, detailResult.details);
+  if (gaps.coreMissingPrerequisites || gaps.noSources.length > 1) {
+    const filled = await completeGraphGaps(topic, nodeResult.nodes, detailResult.details, gaps);
+    log(`[graph] 缺口补全 filled=${filled} coreMissing=${gaps.coreMissingPrerequisites} noSources=${gaps.noSources.length}`);
+  }
+  const pruned = pruneGraphGaps(nodeResult.nodes, detailResult.edges, detailResult.details, gaps);
+  if (pruned.removed) log(`[graph] 裁剪来源缺失节点 n=${pruned.removed}`);
+  const remainNames = new Set(pruned.nodes.map((node) => node.name));
+  detailResult.details.forEach((detail) => {
+    detail.prerequisites = detail.prerequisites.filter((name) => remainNames.has(name));
+  });
+  const refilled = fillPrerequisitesFromEdges(pruned.nodes, pruned.edges, detailResult.details);
+  if (refilled) log(`[graph] prerequisites 裁剪后回填 n=${refilled}`);
+
+  const graph = {
+    topic: nodeResult.topic,
+    nodes: pruned.nodes.map((node) => {
+      const detail = detailResult.details.get(node.id);
+      return {
+        ...node,
+        keyPoints: detail.keyPoints,
+        prerequisites: detail.prerequisites,
+        sources: detail.sources,
+      };
+    }),
+    edges: pruned.edges,
+  };
+
+  writeGraphCache(topicKey, graph);
+  log(`[graph] generated nodes=${graph.nodes.length} edges=${graph.edges.length} force=${force} elapsed=${Date.now() - startedAt}ms`);
+  return graph;
 }
 
 async function handleGraph(req, res) {
@@ -950,7 +1192,7 @@ async function handleGraph(req, res) {
     const cached = readGraphCache(topicKey);
     if (cached && cached.graph) {
       log(`[graph] cache hit nodes=${Array.isArray(cached.graph.nodes) ? cached.graph.nodes.length : 0}`);
-      return sendJson(res, 200, { ok: true, source: 'cache', cachedAt: cached.createdAt, graph: cached.graph });
+      return sendJson(res, 200, { ok: true, status: 'done', source: 'cache', cachedAt: cached.createdAt, graph: cached.graph });
     }
   }
 
@@ -972,46 +1214,10 @@ async function handleGraph(req, res) {
     return sendJson(res, 503, { ok: false, message: MSG.graphFailed });
   }
 
-  /* 3. 两步生成：先节点清单，再关系与详情；每步独立校验、独立重试（第二次降档） */
-  const startedAt = Date.now();
-  const nodeResult = await generateNodes(topic);
-  if (!nodeResult) {
-    log(`[graph] 节点步骤失败 elapsed=${Date.now() - startedAt}ms`);
-    return sendJson(res, 200, { ok: false, message: MSG.graphFailed });
-  }
-
-  const detailResult = await generateDetails(topic, nodeResult.nodes);
-  if (!detailResult) {
-    log(`[graph] 关系步骤失败 nodes=${nodeResult.nodes.length} elapsed=${Date.now() - startedAt}ms`);
-    return sendJson(res, 200, { ok: false, message: MSG.graphFailed });
-  }
-
-  /* 4. 质量校验：核心节点缺前置知识或来源缺失超过 1 处时，针对缺失项单独补全一次 */
-  const gaps = inspectGraphGaps(topic, nodeResult.nodes, detailResult.edges, detailResult.details);
-  if (gaps.coreMissingPrerequisites || gaps.noSources.length > 1) {
-    const filled = await completeGraphGaps(topic, nodeResult.nodes, detailResult.details, gaps);
-    log(`[graph] 缺口补全 filled=${filled} coreMissing=${gaps.coreMissingPrerequisites} noSources=${gaps.noSources.length}`);
-  }
-  const pruned = pruneGraphGaps(nodeResult.nodes, detailResult.edges, detailResult.details, gaps);
-  if (pruned.removed) log(`[graph] 裁剪来源缺失节点 n=${pruned.removed}`);
-
-  const graph = {
-    topic: nodeResult.topic,
-    nodes: pruned.nodes.map((node) => {
-      const detail = detailResult.details.get(node.id);
-      return {
-        ...node,
-        keyPoints: detail.keyPoints,
-        prerequisites: detail.prerequisites,
-        sources: detail.sources,
-      };
-    }),
-    edges: pruned.edges,
-  };
-
-  writeGraphCache(topicKey, graph);
-  log(`[graph] generated nodes=${graph.nodes.length} edges=${graph.edges.length} force=${force} elapsed=${Date.now() - startedAt}ms`);
-  return sendJson(res, 200, { ok: true, source: 'generated', graph });
+  /* 3. 立即创建异步任务并返回 jobId；生成在服务端继续执行，前端轮询状态接口 */
+  const job = createJob('graph', topic, MSG.graphFailed, (current) => runGraphGeneration(current, topic, topicKey, force));
+  log(`[graph] job created id=${job.id} force=${force}`);
+  return sendJson(res, 200, { ok: true, status: 'pending', jobId: job.id, topic });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1040,8 +1246,8 @@ const TIMELINE_DETAIL_PROMPT = [
   '{"details":[{"event":"反向传播","background":"多层网络缺少高效训练算法。","coreQuestion":"如何为多层网络计算每个权重的梯度？","breakthrough":"把链式法则系统化地用于误差反向传播。","impact":"成为深度学习训练的基础算法。","relatedConcepts":["反向传播","链式法则"],"sources":[{"title":"Learning representations by back-propagating errors","author":"Rumelhart, Hinton, Williams","year":1986,"verified":true}]}]}',
   '硬性约束：',
   '1. details 必须覆盖输入清单中的每一个事件，event 名称与输入完全一致，一个都不能少。',
-  '2. background、coreQuestion、breakthrough、impact 四个字段都必须非空，各自 1—2 句话。',
-  '3. relatedConcepts 必须给出 2—4 个，取值为该主题知识星球里的节点名或同主题术语。',
+  '2. background、coreQuestion、breakthrough、impact 四个字段都必须非空，各自 1 句话、不超过 40 字。',
+  '3. relatedConcepts 必须给出 2—3 个，取值为该主题知识星球里的节点名或同主题术语。',
   '4. sources 最多 1 条，只写你有把握的真实文献；文献 year 不得晚于事件 year；没有把握时把 verified 设为 false；禁止编造论文、作者、年份。',
   '5. 年份与因果不得倒置（如感知机在反向传播之前）。',
   '6. 直接给出结果，不要展开分析或输出思考过程；JSON 务必完整不被截断。',
@@ -1296,7 +1502,7 @@ async function completeTimelineGaps(topic, events, details, gaps) {
       { role: 'system', content: TIMELINE_GAP_PROMPT },
       { role: 'user', content: user },
     ],
-    { maxTokens: 4000, timeoutMs: LIMITS.graphStepTimeoutMs, tag: 'timeline-gaps', json: true },
+    { maxTokens: 8000, timeoutMs: LIMITS.graphStepTimeoutMs, tag: 'timeline-gaps', json: true },
   );
   if (!raw) {
     log('[timeline-gaps] 补全请求失败');
@@ -1344,6 +1550,48 @@ function pruneTimelineGaps(events, details) {
   return events.filter((item) => !dropped.has(item.event));
 }
 
+/** 时间轴异步任务体：两步生成 + 质量闸门 + 写缓存，逻辑与同步版本完全一致 */
+async function runTimelineGeneration(job, topic, topicKey, force) {
+  const startedAt = Date.now();
+  job.stage = 'events';
+  job.updatedAt = Date.now();
+
+  const eventResult = await generateTimelineEvents(topic);
+  if (!eventResult) {
+    log(`[timeline] 事件步骤失败 elapsed=${Date.now() - startedAt}ms`);
+    throw jobFailure(MSG.timelineFailed);
+  }
+
+  job.stage = 'details';
+  job.updatedAt = Date.now();
+  const detailResult = await generateTimelineDetails(topic, eventResult.events);
+  if (!detailResult) {
+    log(`[timeline] 详情步骤失败 events=${eventResult.events.length} elapsed=${Date.now() - startedAt}ms`);
+    throw jobFailure(MSG.timelineFailed);
+  }
+
+  job.stage = 'verify';
+  job.updatedAt = Date.now();
+  const gaps = inspectTimelineGaps(eventResult.events, detailResult.details);
+  if (gaps.noSources.length > 1) {
+    const filled = await completeTimelineGaps(topic, eventResult.events, detailResult.details, gaps);
+    log(`[timeline] 缺口补全 filled=${filled} noSources=${gaps.noSources.length}`);
+  }
+  const keptEvents = pruneTimelineGaps(eventResult.events, detailResult.details);
+  if (keptEvents.length !== eventResult.events.length) {
+    log(`[timeline] 裁剪来源缺失事件 n=${eventResult.events.length - keptEvents.length}`);
+  }
+
+  const timeline = {
+    topic: eventResult.topic,
+    events: keptEvents.map((item) => ({ ...item, ...detailResult.details.get(item.event) })),
+  };
+
+  writeTimelineCache(topicKey, timeline);
+  log(`[timeline] generated events=${timeline.events.length} force=${force} elapsed=${Date.now() - startedAt}ms`);
+  return timeline;
+}
+
 async function handleTimeline(req, res) {
   if (req.method !== 'POST') return sendJson(res, 405, { ok: false, message: '仅支持 POST 请求' });
   if (!originAllowed(req)) return sendJson(res, 403, { ok: false, message: '请求来源不被允许' });
@@ -1371,7 +1619,7 @@ async function handleTimeline(req, res) {
     const cached = readTimelineCache(topicKey);
     if (cached && cached.timeline) {
       log(`[timeline] cache hit events=${Array.isArray(cached.timeline.events) ? cached.timeline.events.length : 0}`);
-      return sendJson(res, 200, { ok: true, source: 'cache', timeline: cached.timeline, cachedAt: cached.createdAt });
+      return sendJson(res, 200, { ok: true, status: 'done', source: 'cache', timeline: cached.timeline, cachedAt: cached.createdAt });
     }
   }
 
@@ -1393,38 +1641,10 @@ async function handleTimeline(req, res) {
     return sendJson(res, 503, { ok: false, message: MSG.timelineFailed });
   }
 
-  /* 3. 两步生成：先事件清单，再逐事件详情；每步独立校验与降档重试 */
-  const startedAt = Date.now();
-  const eventResult = await generateTimelineEvents(topic);
-  if (!eventResult) {
-    log(`[timeline] 事件步骤失败 elapsed=${Date.now() - startedAt}ms`);
-    return sendJson(res, 200, { ok: false, message: MSG.timelineFailed });
-  }
-  const detailResult = await generateTimelineDetails(topic, eventResult.events);
-  if (!detailResult) {
-    log(`[timeline] 详情步骤失败 events=${eventResult.events.length} elapsed=${Date.now() - startedAt}ms`);
-    return sendJson(res, 200, { ok: false, message: MSG.timelineFailed });
-  }
-
-  /* 4. 质量校验：来源缺失超过 1 处时，针对缺失项单独补全一次 */
-  const gaps = inspectTimelineGaps(eventResult.events, detailResult.details);
-  if (gaps.noSources.length > 1) {
-    const filled = await completeTimelineGaps(topic, eventResult.events, detailResult.details, gaps);
-    log(`[timeline] 缺口补全 filled=${filled} noSources=${gaps.noSources.length}`);
-  }
-  const keptEvents = pruneTimelineGaps(eventResult.events, detailResult.details);
-  if (keptEvents.length !== eventResult.events.length) {
-    log(`[timeline] 裁剪来源缺失事件 n=${eventResult.events.length - keptEvents.length}`);
-  }
-
-  const timeline = {
-    topic: eventResult.topic,
-    events: keptEvents.map((item) => ({ ...item, ...detailResult.details.get(item.event) })),
-  };
-
-  writeTimelineCache(topicKey, timeline);
-  log(`[timeline] generated events=${timeline.events.length} force=${force} elapsed=${Date.now() - startedAt}ms`);
-  return sendJson(res, 200, { ok: true, source: 'generated', timeline });
+  /* 3. 立即创建异步任务并返回 jobId；生成在服务端继续执行，前端轮询状态接口 */
+  const job = createJob('timeline', topic, MSG.timelineFailed, (current) => runTimelineGeneration(current, topic, topicKey, force));
+  log(`[timeline] job created id=${job.id} force=${force}`);
+  return sendJson(res, 200, { ok: true, status: 'pending', jobId: job.id, topic });
 }
 
 /* ------------------------------------------------------------------ */
@@ -1645,7 +1865,9 @@ const server = http.createServer(async (req, res) => {
     pathname = new URL(req.url, 'http://localhost').pathname;
     if (pathname === '/api/health') return handleHealth(req, res);
     if (pathname === '/api/graph') return await handleGraph(req, res);
+    if (pathname === '/api/graph/status') return handleGraphStatus(req, res);
     if (pathname === '/api/timeline') return await handleTimeline(req, res);
+    if (pathname === '/api/timeline/status') return handleTimelineStatus(req, res);
     if (pathname === '/api/ask') return await handleAsk(req, res);
     if (pathname === '/api/search') return await handleSearch(req, res);
     if (pathname.startsWith('/api/')) {

@@ -275,14 +275,33 @@
   const queryParam = name => new URLSearchParams(location.search).get(name);
   function syncSphereUrl() {
     if (document.body.dataset.page !== 'sphere' && document.body.dataset.page !== 'list') return;
-    const params = new URLSearchParams();
-    if (state.theme) params.set('topic', state.theme);
+    const params = new URLSearchParams(location.search);
+    if (state.theme) params.set('topic', state.theme); else params.delete('topic');
     params.set('view', state.view === 'list' ? 'list' : 'graph');
     const tab = TAB_PARAM[state.activeTab];
-    if (tab && tab !== 'detail') params.set('tab', tab);
-    if (state.selected) params.set('node', state.selected);
+    if (tab && tab !== 'detail') params.set('tab', tab); else params.delete('tab');
+    if (state.selected) params.set('node', state.selected); else params.delete('node');
     const qs = params.toString();
-    try { if (location.protocol !== 'file:') history.replaceState(null, '', 'knowledge-sphere.html' + (qs ? '?' + qs : '')); } catch {}
+    try { if (location.protocol !== 'file:') history.replaceState(null, '', qs ? '?' + qs : location.pathname); } catch {}
+  }
+  /**
+   * 统一的节点选中入口：画布点击、列表行、关联条目、相关概念、键盘导航、双击聚焦都汇聚到这里。
+   * 末尾统一把 view 与 node 写回地址栏（replaceState，不刷新页面）。
+   */
+  function selectNode(id, options = {}, extra = {}) {
+    if (!id || !nodes.some(node => node.id === id)) return false;
+    if (extra.reveal && detailCollapsed) { detailCollapsed = false; pendingFit = true; }
+    state.selected = id;
+    state.selectedEdge = extra.edge == null ? null : extra.edge;
+    if (extra.keepTab) { /* 保留当前标签页 */ } else state.activeTab = '详情';
+    rememberNodePick(id);
+    const mobile = window.matchMedia('(max-width: 767px)').matches;
+    if (extra.snap != null) sheetSnap = extra.snap;
+    else if (mobile && !extra.keepTab) sheetSnap = 64;
+    renderSphere(state.view, options);
+    syncSphereUrl();
+    if (extra.focus && (extra.focus === 'always' || mobile)) requestAnimationFrame(() => focusNode(id));
+    return true;
   }
   function syncPageUrl(page, view) {
     const files = { home: 'index.html', map: 'knowledge-sphere.html', list: 'knowledge-sphere.html?view=list', timeline: 'timeline.html', profile: 'profile.html', agent: 'index.html?view=agent' };
@@ -325,7 +344,10 @@
       el.classList.toggle('is-pending', i > graphStage);
     });
     const copy = root.querySelector('.gen-copy');
-    if (copy) copy.textContent = graphElapsed >= GRAPH_REASSURE_AT ? '这个主题内容较多，仍在生成中…' : GRAPH_STAGES[Math.min(graphStage, GRAPH_STAGES.length - 1)].copy;
+    if (copy) {
+      const base = graphElapsed >= GRAPH_REASSURE_AT ? '这个主题内容较多，仍在生成中…' : GRAPH_STAGES[Math.min(graphStage, GRAPH_STAGES.length - 1)].copy;
+      copy.textContent = `生成中 · ${base}（已等待 ${graphElapsed} 秒）`;
+    }
   }
   function moduleForCategory(category) {
     if (CATEGORY_TO_MODULE[category]) return CATEGORY_TO_MODULE[category];
@@ -415,6 +437,59 @@
     if (tabParam && !readOnlyView) state.activeTab = tabParam;
   }
   function stopGraphTimer() { if (graphTimer) { window.clearInterval(graphTimer); graphTimer = null; } }
+  /* ---------------- 异步生成任务：jobId 存 sessionStorage，切页后可恢复查询 ---------------- */
+  const JOB_STORE_KEY = 'mindspace-jobs';
+  const JOB_RESUME_MS = 10 * 60 * 1000;
+  function readJobStore() {
+    try { return JSON.parse(sessionStorage.getItem(JOB_STORE_KEY) || '{}') || {}; } catch { return {}; }
+  }
+  function writeJob(type, jobId, topic) {
+    const all = readJobStore();
+    all[type] = { jobId, topic, at: Date.now() };
+    try { sessionStorage.setItem(JOB_STORE_KEY, JSON.stringify(all)); } catch {}
+  }
+  function clearJob(type) {
+    const all = readJobStore();
+    if (!all[type]) return;
+    delete all[type];
+    try { sessionStorage.setItem(JOB_STORE_KEY, JSON.stringify(all)); } catch {}
+  }
+  function reusableJob(type, topic) {
+    const entry = readJobStore()[type];
+    if (!entry || !entry.jobId || entry.topic !== topic) return null;
+    if (Date.now() - (entry.at || 0) > JOB_RESUME_MS) return null;
+    return entry;
+  }
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  /**
+   * 轮询生成任务：每 2 秒查询一次状态，done 返回完整结果，error 抛出可读错误。
+   * 总等待上限与同步版本一致（150 秒），超时按 AbortError 处理。
+   */
+  async function pollGenerationJob(type, jobId, signal, onTick) {
+    const statusUrl = type === 'graph' ? '/api/graph/status' : '/api/timeline/status';
+    const deadline = Date.now() + (type === 'graph' ? GRAPH_TIMEOUT_MS : TIMELINE_TIMEOUT_MS);
+    while (Date.now() < deadline) {
+      await wait(2000);
+      if (signal && signal.aborted) {
+        const aborted = new Error('aborted');
+        aborted.name = 'AbortError';
+        throw aborted;
+      }
+      const response = await fetch(`${statusUrl}?jobId=${encodeURIComponent(jobId)}`, { cache: 'no-store', signal });
+      const body = await response.json().catch(() => null);
+      if (!body) throw new TypeError('bad status response');
+      if (body.status === 'done') return body;
+      if (body.status === 'error') {
+        const failure = new Error(body.message || '这个主题暂时生成失败，换个说法或稍后再试');
+        failure.code = body.code || 'GEN_FAILED';
+        throw failure;
+      }
+      if (typeof onTick === 'function') onTick(body);
+    }
+    const timeout = new Error('timeout');
+    timeout.name = 'AbortError';
+    throw timeout;
+  }
   /**
    * 真实生成流程：POST /api/graph。四步进度随请求阶段推进，60 秒未返回即失败。
    * options.force 绕过缓存重新生成；options.keepGraph 失败时保留旧图谱；options.readOnly 只读分享。
@@ -446,22 +521,47 @@
     }, 1000);
     const controller = new AbortController();
     graphController = controller;
-    try {
-      const response = await fetch(GRAPH_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(options.force ? { topic, force: true } : { topic }),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => null);
+    const onJobTick = (state) => {
       if (seq !== graphRequestSeq) return;
-      graphStage = 2;
+      if (typeof state.elapsed === 'number') graphElapsed = state.elapsed;
+      if (state.stage === 'details') graphStage = Math.max(graphStage, 1);
+      else if (state.stage === 'verify') graphStage = Math.max(graphStage, 2);
       paintProgress();
-      if (!response.ok || !data || !data.ok || !data.graph) {
+    };
+    try {
+      /* 有未过期的同主题任务（切页/刷新回来）时直接续查，避免重复生成 */
+      const resumed = options.force ? null : reusableJob('graph', topic);
+      let data;
+      if (resumed) {
+        data = await pollGenerationJob('graph', resumed.jobId, controller.signal, onJobTick);
+      } else {
+        const response = await fetch(GRAPH_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(options.force ? { topic, force: true } : { topic }),
+          signal: controller.signal
+        });
+        data = await response.json().catch(() => null);
+        if (seq !== graphRequestSeq) return;
+        if (!response.ok || !data || !data.ok) {
+          const failure = new Error((data && data.message) || '这个主题暂时生成失败，换个说法或稍后再试');
+          failure.code = (data && data.code) || (response.status === 429 ? 'RATE_LIMIT' : response.status === 400 ? 'INVALID_TOPIC' : 'GEN_FAILED');
+          throw failure;
+        }
+        if (data.status === 'pending' && data.jobId) {
+          writeJob('graph', data.jobId, topic);
+          data = await pollGenerationJob('graph', data.jobId, controller.signal, onJobTick);
+        }
+      }
+      if (seq !== graphRequestSeq) return;
+      if (!data || !data.ok || !data.graph) {
         const failure = new Error((data && data.message) || '这个主题暂时生成失败，换个说法或稍后再试');
-        failure.code = (data && data.code) || (response.status === 429 ? 'RATE_LIMIT' : response.status === 400 ? 'INVALID_TOPIC' : 'GEN_FAILED');
+        failure.code = (data && data.code) || 'GEN_FAILED';
         throw failure;
       }
+      clearJob('graph');
+      graphStage = 2;
+      paintProgress();
       if (data.graph.topic && String(data.graph.topic).trim()) state.theme = String(data.graph.topic).trim();
       applyGraphData(data.graph, {
         source: data.source === 'cache' ? 'cache' : 'generated',
@@ -482,6 +582,7 @@
       if (seq !== graphRequestSeq) return;
       stopGraphTimer();
       document.body.classList.remove('is-generating');
+      clearJob('graph');
       const aborted = Boolean(error && error.name === 'AbortError');
       const message = aborted
         ? '生成超时，请重试或换个主题'
@@ -506,7 +607,7 @@
     document.querySelectorAll('[data-action="retry-relations"]').forEach(el => el.addEventListener('click', () => { loadSphereGraph(state.theme, { force: true, keepGraph: true }); }));
   }
   function shell(content, options = {}) {
-    const { active = 'home', readOnly = false, minimal = false, title = '知境 AI · 探索知识的无限连接' } = options;
+    const { active = '', readOnly = false, minimal = false, title = '知境 AI · 探索知识的无限连接' } = options;
     if (lastShellActive && lastShellActive !== active) document.querySelectorAll('.toast').forEach(el => el.remove());
     lastShellActive = active;
     document.title = title;
@@ -525,13 +626,14 @@
     ];
     const nav = readOnly || minimal ? '' : `<nav class="main-nav" aria-label="主导航">${navItems.map(([key, href, label, symbol]) => `<a class="nav-link${active === key ? ' active' : ''}" href="${href}" data-nav-page="${key}"${active === key ? ' aria-current="page"' : ''}>${icon(symbol,16)}${label}</a>`).join('')}</nav>`;
     const actions = minimal ? '' : readOnly ? `<div class="top-actions share-top-actions"><span class="share-chip">只读分享</span><a class="share-open" href="index.html">在知境 AI 中打开</a></div>` : `<div class="top-actions"><button class="icon-button topbar-help" type="button" aria-label="帮助" title="使用帮助" data-action="help">${icon('info',20)}</button><span class="visitor" title="访客模式 · 无需登录 · 生成结果保留 30 天"><span class="visitor-dot">${icon('user',13)}</span><span class="visitor-label">${escapeHtml(visitorName)}</span></span></div>`;
-    const bottomTabs = active==='sphere' || active==='home' ? `<nav class="mobile-tabs ${active==='sphere'?'sphere-mobile-tabs':'home-mobile-tabs'}" aria-label="底部导航"><a href="index.html" class="${active === 'home' ? 'active' : ''}" data-nav="home"${active === 'home' ? ' aria-current="page"' : ''}>${icon('home',20)}<span>首页</span></a><a href="knowledge-sphere.html" class="${active === 'sphere' ? 'active' : ''}" data-nav="sphere">${icon('planet',20)}<span>探索</span></a><a href="profile.html" data-nav="profile">${icon('chart',20)}<span>我的</span></a></nav>` : `<nav class="mobile-tabs" aria-label="底部导航">
-      <a href="index.html" class="${active === 'home' ? 'active' : ''}" data-nav="home">${icon('home',20)}<span>首页</span></a>
-      <a href="knowledge-sphere.html" class="${active === 'sphere' ? 'active' : ''}" data-nav="sphere">${icon('planet',20)}<span>星球</span></a>
-      <a href="timeline.html" class="${active === 'timeline' ? 'active' : ''}" data-nav="timeline">${icon('clock',20)}<span>时光机</span></a>
-      <a href="profile.html" class="${active === 'profile' ? 'active' : ''}" data-nav="profile">${icon('user',20)}<span>我的</span></a>
-    </nav>`;
-    app.innerHTML = `<div class="shell">${active==='home'||active==='sphere'?'<div class="mobile-status" aria-label="设备状态栏"><span>9:41</span><span class="status-glyphs"><i></i><i></i><i></i><b></b></span></div>':''}<header class="topbar ${minimal?'minimal-header':''}" data-od-id="topbar"><a class="brand" href="agent.html" aria-label="打开知境 AI Agent" data-nav="agent" data-od-id="brand-agent"><span class="brand-mark">${icon('planet',20)}</span><span class="brand-copy"><strong>知境 AI</strong><small>${active==='sphere'?'探索知识的无限可能':'MINDSPACE AI'}</small>${active==='home'?'<small class="brand-sub-mobile">探索知识的无限可能</small>':''}</span></a>${nav}${actions}</header>${content}${bottomTabs}</div>`;
+    const bottomTabs = minimal ? '' : `<nav class="mobile-tabs" aria-label="底部导航">${[
+      ['home', 'index.html', '首页', 'home'],
+      ['sphere', 'knowledge-sphere.html', '星球', 'planet'],
+      ['agent', 'agent.html', '问答', 'sparkle'],
+      ['timeline', 'timeline.html', '时光机', 'clock'],
+      ['profile', 'profile.html', '我的', 'user']
+    ].map(([key, href, label, symbol]) => `<a href="${href}" class="${active === key ? 'active' : ''}" data-nav="${key}"${active === key ? ' aria-current="page"' : ''}>${icon(symbol,20)}<span>${label}</span></a>`).join('')}</nav>`;
+    app.innerHTML = `<div class="shell"><header class="topbar ${minimal?'minimal-header':''}" data-od-id="topbar"><a class="brand" href="agent.html" aria-label="打开知境 AI Agent" data-nav="agent" data-od-id="brand-agent"><span class="brand-mark">${icon('planet',20)}</span><span class="brand-copy"><strong>知境 AI</strong><small>${active==='sphere'?'探索知识的无限可能':'MINDSPACE AI'}</small>${active==='home'?'<small class="brand-sub-mobile">探索知识的无限可能</small>':''}</span></a>${nav}${actions}</header>${content}${bottomTabs}</div>`;
     bindGlobal();
   }
   function addDataIds() {
@@ -961,7 +1063,6 @@
     agentError = null;
     agentPending = question;
     renderAgent();
-    scrollAgentToBottom();
     const history = agentMessages.slice(0, -1).slice(-12).map(message => ({ role: message.role, content: message.text }));
     try {
       const answer = await askQuestion(question, history, null);
@@ -1061,6 +1162,7 @@
     document.querySelectorAll('[data-agent-action="automations"],[data-agent-action="plugins"],[data-agent-action="settings"],[data-agent-action="context"],[data-agent-action="model"],[data-agent-action="web"]').forEach(button=>button.addEventListener('click',()=>toast('该功能将在知境 Agent 服务接入后开放')));
     document.querySelectorAll('[data-agent-chat]').forEach(button=>button.addEventListener('click',()=>openAgentChat(button.dataset.agentChat)));
     document.querySelectorAll('[data-agent-action="retry"]').forEach(button=>button.addEventListener('click',retryAgentQuestion));
+    scrollAgentToBottom();
   }
 
   let keyboardWatchBound = false;
@@ -1266,7 +1368,7 @@
     const dataStateChip = graphMeta && showCanvas && !readOnly
       ? `<span class="sphere-data-state ${graphMeta.source === 'cache' ? 'is-cache' : 'is-live'}" title="数据来源：${graphMeta.source === 'cache' ? '缓存' : '实时生成'}${dataStateDate ? ` · 生成于 ${dataStateDate}` : ''}">${graphMeta.source === 'cache' ? '已加载缓存' : '实时生成'}${dataStateDate ? ` · ${dataStateDate}` : ''}</span>`
       : '';
-    const mobileTools = `<div class="mobile-map-tools"><button type="button" class="mobile-legend-trigger" aria-expanded="false"><span class="legend-trigger-wide">${shapeMark('concept',14)} 基础概念 ${nodes.filter(n=>n.module==='concept').length} · ${shapeMark('method',14)} 方法算法 ${nodes.filter(n=>n.module==='method').length} · ${shapeMark('theory',14)} 理论定理 ${nodes.filter(n=>n.module==='theory').length}</span><span class="legend-trigger-compact">${icon('filter',16)} 图例</span></button><div class="mobile-legend-popover" hidden><div class="mobile-legend-popover-head"><strong>知识模块</strong><button type="button" class="mobile-legend-close" aria-label="关闭图例">${icon('close',18)}</button></div>${modules.map(m=>`<button type="button" class="mobile-legend-item ${state.filter===m.id?'selected':''}" data-filter="${m.id}" aria-pressed="${state.filter===m.id}">${shapeMark(m.id,16)}<span>${m.name}</span><small>${nodes.filter(n=>n.module===m.id).length}</small></button>`).join('')}<div class="mobile-legend-summary"><span>${nodes.length} 节点</span><i>·</i><span>${edges.length} 关系</span></div></div><button type="button" class="mobile-view-toggle" data-view="${view==='map'?'list':'map'}" aria-label="切换${view==='map'?'列表':'星图'}视图">${icon(view==='map'?'listView':'planet',20)}</button></div><div class="mobile-zoom-dock"><button type="button" data-zoom="in" aria-label="放大">${icon('plus',20)}</button><button type="button" data-zoom="out" aria-label="缩小">${icon('minus',20)}</button><button type="button" data-zoom="fit" aria-label="适应画布">${icon('fit',20)}</button></div><span class="mobile-canvas-note">${readOnly ? '只读浏览 · 点击节点查看详情' : '点击节点查看详情 · 双指缩放'}</span>`;
+    const mobileTools = `<div class="mobile-map-tools"><button type="button" class="mobile-legend-trigger" aria-expanded="false"><span class="legend-trigger-wide">${shapeMark('concept',14)} 基础概念 ${nodes.filter(n=>n.module==='concept').length} · ${shapeMark('method',14)} 方法算法 ${nodes.filter(n=>n.module==='method').length} · ${shapeMark('theory',14)} 理论定理 ${nodes.filter(n=>n.module==='theory').length}</span><span class="legend-trigger-compact">${icon('filter',16)} 图例</span></button><div class="mobile-legend-popover" hidden><div class="mobile-legend-popover-head"><strong>知识模块</strong><button type="button" class="mobile-legend-close" aria-label="关闭图例">${icon('close',18)}</button></div>${modules.map(m=>`<button type="button" class="mobile-legend-item ${state.filter===m.id?'selected':''}" data-filter="${m.id}" aria-pressed="${state.filter===m.id}">${shapeMark(m.id,16)}<span>${m.name}</span><small>${nodes.filter(n=>n.module===m.id).length}</small></button>`).join('')}<div class="mobile-legend-summary"><span>${nodes.length} 节点</span><i>·</i><span>${edges.length} 关系</span></div></div><div class="mobile-legend-backdrop" hidden></div><button type="button" class="mobile-view-toggle" data-view="${view==='map'?'list':'map'}" aria-label="切换${view==='map'?'列表':'星图'}视图">${icon(view==='map'?'listView':'planet',20)}</button></div><div class="mobile-zoom-dock"><span class="mobile-zoom-value" data-zoom-value>${Math.round(zoom*100)}%</span><button type="button" data-zoom="in" aria-label="放大">${icon('plus',20)}</button><button type="button" data-zoom="out" aria-label="缩小">${icon('minus',20)}</button><button type="button" data-zoom="fit" aria-label="适应画布">${icon('fit',20)}</button></div><span class="mobile-canvas-note">${readOnly ? '只读浏览 · 点击节点查看详情' : '点击节点查看详情 · 双指缩放'}</span>`;
     const mobileListTools = readOnly ? '' : `<div class="mobile-map-tools mobile-list-tools"><button type="button" class="mobile-view-toggle" data-view="map" aria-label="切换星图视图">${icon('planet',20)}</button></div>`;
     const titlebar = readOnly ? '' : `<div class="sphere-titlebar"><div class="sphere-titlegroup"><span class="sphere-crumb">知识星球 <b>›</b> ${escapeHtml(state.theme)}</span><h1>${escapeHtml(state.theme)}</h1>${dataStateChip}</div><div class="sphere-title-actions"><button class="button ghost" data-action="regenerate">重新生成</button><button class="button ghost" data-action="share">${icon('share',15)} 分享</button></div><div class="sphere-mobile-title"><h1>${escapeHtml(state.theme)}</h1>${dataStateChip}<div><button type="button" data-action="regenerate" aria-label="重新生成">${icon('history',20)}</button><button type="button" data-action="share" aria-label="分享">${icon('share',20)}</button></div></div></div>`;
     const banner = mode === 'degraded' && !readOnly && !bannerDismissed ? `<div class="sphere-degraded" role="status"><span class="sphere-warning">${icon('warning',18)}</span><strong>当前为预置演示数据</strong><i></i><span class="sphere-degraded-text">节点与关系仅支持浏览，不代表实时 AI 生成或来源核验结果</span><button type="button" class="sphere-degraded-close" data-action="dismiss-banner" aria-label="关闭提示">${icon('close',16)}</button></div>` : '';
@@ -1292,8 +1394,7 @@
     const graph=document.getElementById('star-content');
     if(graph) graph.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
     document.querySelector('.sphere-canvas-wrap .canvas')?.toggleAttribute('data-labels-hidden',mobile&&zoom<.85);
-    const label=document.getElementById('zoom-value');
-    if(label) label.textContent=`${Math.round(zoom*100)}%`;
+    document.querySelectorAll('[data-zoom-value]').forEach(el=>{el.textContent=`${Math.round(zoom*100)}%`;});
     bindSphere(options);
   }
   function mapMarkup() {
@@ -1328,7 +1429,7 @@
     const gathering = activeMode === 'generating' && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const canvasBadge=readOnly?optionsMarkupToolbar(readOnly,visible.length):`<span class="sphere-canvas-count">知识图谱 · ${visible.length} 节点</span>`;
      const canvasLegend=readOnly?'':`<div class="canvas-legend"><button type="button" class="canvas-legend-trigger" aria-expanded="false" aria-controls="canvas-legend-panel">${icon('filter',15)} 图例</button><div class="canvas-legend-panel" id="canvas-legend-panel" hidden><div class="canvas-legend-head"><strong>知识分类</strong><button type="button" class="canvas-legend-close" aria-label="关闭图例">${icon('close',16)}</button></div><div class="canvas-legend-list">${modules.map(m=>`<button type="button" class="canvas-legend-item ${state.filter===m.id?'selected':''}" data-filter="${m.id}" aria-pressed="${state.filter===m.id}">${shapeMark(m.id,16)}<span>${m.name}</span><small>${nodes.filter(n=>n.module===m.id).length}</small></button>`).join('')}</div></div></div>`;
-     const zoomControls=`<div class="sphere-zoom-dock"><span id="zoom-value">${Math.round(zoom*100)}%</span><button class="icon-button" aria-label="放大" data-zoom="in">${icon('plus',16)}</button><button class="icon-button" aria-label="缩小" data-zoom="out">${icon('minus',16)}</button><i></i><button class="icon-button" aria-label="适应画布" data-zoom="fit">${icon('fit',16)}</button><button class="icon-button reset-zoom" aria-label="原始比例" data-zoom="reset">1:1</button></div>`;
+     const zoomControls=`<div class="sphere-zoom-dock"><span id="zoom-value" data-zoom-value>${Math.round(zoom*100)}%</span><button class="icon-button" aria-label="放大" data-zoom="in">${icon('plus',16)}</button><button class="icon-button" aria-label="缩小" data-zoom="out">${icon('minus',16)}</button><i></i><button class="icon-button" aria-label="适应画布" data-zoom="fit">${icon('fit',16)}</button><button class="icon-button reset-zoom" aria-label="原始比例" data-zoom="reset">1:1</button></div>`;
     return `<div class="canvas ${!readOnly?'demo-canvas':''}${demoMarks?' has-demo-stripes':''}${gathering?' is-gathering':''}" data-od-id="knowledge-star-map" tabindex="0" aria-label="知识星图画布，使用方向键浏览节点，Enter 聚焦，Escape 取消选择">${canvasBadge}${canvasLegend}${readOnly?'<span class="chip" style="position:absolute;top:14px;right:14px">只读视图 · 由他人分享</span>':''}${demoMarks}<div class="star-content" id="star-content"><svg class="star-network" id="star-network" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="知识节点关系">${lines}</svg>${nodeHtml}${selectedRelationMarkup}</div>${readOnly?'<span class="canvas-note">只读浏览 · 点击节点查看详情</span>':`${zoomControls}<span class="canvas-note">点击节点查看详情 · 双击聚焦 · 拖拽平移 · 滚轮缩放</span>`}</div>`;
   }
   function optionsMarkupToolbar(readOnly,count) {
@@ -1352,7 +1453,11 @@
       const prerequisiteNames = [];
       const conceptNames = [];
       edges.forEach(([a, b, type]) => {
-        if (type === '依赖' && b === n.id) prerequisiteNames.push(nodeById(a).name);
+        if (type === '依赖' || type === '前置') {
+          // 「依赖」出边：本节点依赖的对象即前置；入边及其他关系指向本节点的来源同样视为前置
+          if (type === '依赖' && a === n.id) prerequisiteNames.push(nodeById(b).name);
+          if (b === n.id) prerequisiteNames.push(nodeById(a).name);
+        }
         const other = a === n.id ? b : b === n.id ? a : '';
         if (other && other !== n.id) { const name = nodeById(other).name; if (name && !conceptNames.includes(name)) conceptNames.push(name); }
       });
@@ -1365,10 +1470,16 @@
         label: source.verified ? '已校验' : '未核验',
         note: source.verified ? '' : 'AI 提供，尚未核验'
       }));
-      const sourceContent = sources.length ? `<div class="source-list">${sources.map(source=>`<article class="source-entry"><div class="source-card ${source.status}"><span class="status-icon" aria-hidden="true">${source.status==='verified'?'✓':'△'}</span><strong>${escapeHtml(source.title)}</strong><span class="source-state">${source.label}</span></div>${source.note?`<small class="source-note">${source.note}</small>`:''}</article>`).join('')}</div>` : '<p class="sources-empty">来源资料暂缺</p>';
+      const sourceContent = sources.length ? `<div class="source-list">${sources.map(source=>`<article class="source-entry"><div class="source-card ${source.status}"><span class="status-icon" aria-hidden="true">${source.status==='verified'?'✓':'△'}</span><strong>${escapeHtml(source.title)}</strong><span class="source-state">${source.label}</span></div>${source.note?`<small class="source-note">${source.note}</small>`:''}</article>`).join('')}</div>` : '';
       const keyPoints = Array.isArray(n.keyPoints) ? n.keyPoints : [];
       const summary = n.summary || '';
-      inner = !(Array.isArray(n.keyPoints) && Array.isArray(n.prerequisites) && Array.isArray(n.sources)) ? '<div class="detail-empty" role="status">加载中…</div>' : `<div class="summary-block"><p class="node-summary" data-summary>${summary?escapeHtml(summary):'<span class="detail-empty">资料暂缺</span>'}</p><button type="button" class="summary-toggle" data-action="toggle-summary" hidden>展开</button></div><section class="detail-section"><h3>核心要点</h3>${keyPoints.length?`<div class="key-points">${keyPoints.map(point=>`<p>${escapeHtml(point)}</p>`).join('')}</div>`:'<p class="detail-empty">资料暂缺</p>'}</section><section class="detail-section"><h3>前置知识</h3>${prerequisites.length?`<div class="chip-row">${prerequisites.map(x=>`<button class="chip detail-chip" data-concept="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('')}</div>`:'<p class="detail-empty">资料暂缺</p>'}</section><section class="detail-section sources-section"><h3>参考来源</h3>${sourceContent}</section>${concepts.length?`<section class="detail-section concepts-section"><h3>相关概念</h3><div class="chip-row">${concepts.slice(0,6).map(x=>`<button class="chip detail-chip" data-concept="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('')}</div></section>`:''}`;
+      const summaryBlock = summary ? `<div class="summary-block"><p class="node-summary" data-summary>${escapeHtml(summary)}</p><button type="button" class="summary-toggle" data-action="toggle-summary" hidden>展开</button></div>` : '';
+      const keyPointBlock = keyPoints.length ? `<section class="detail-section"><h3>核心要点</h3><div class="key-points">${keyPoints.map(point=>`<p>${escapeHtml(point)}</p>`).join('')}</div></section>` : '';
+      const prerequisiteBlock = prerequisites.length ? `<section class="detail-section"><h3>前置知识</h3><div class="chip-row">${prerequisites.map(x=>`<button class="chip detail-chip" data-concept="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('')}</div></section>` : '';
+      const sourceBlock = sourceContent ? `<section class="detail-section sources-section"><h3>参考来源</h3>${sourceContent}</section>` : '';
+      const conceptBlock = concepts.length ? `<section class="detail-section concepts-section"><h3>相关概念</h3><div class="chip-row">${concepts.slice(0,6).map(x=>`<button class="chip detail-chip" data-concept="${escapeHtml(x)}">${escapeHtml(x)}</button>`).join('')}</div></section>` : '';
+      const detailLoaded = Array.isArray(n.keyPoints) && Array.isArray(n.prerequisites) && Array.isArray(n.sources);
+      inner = detailLoaded ? `${summaryBlock}${keyPointBlock}${prerequisiteBlock}${sourceBlock}${conceptBlock}` : '<div class="detail-empty" role="status">加载中…</div>';
     }
     if (tab === '关联') {
       const seenPairs = new Set();
@@ -1435,9 +1546,9 @@
     document.querySelector('[data-action="clear-filter"]')?.addEventListener('click', () => { if (legendView) { zoom = legendView.zoom; panX = legendView.panX; panY = legendView.panY; legendView = null; } state.filter = ''; renderSphere(state.view, options); });
     document.querySelectorAll('[data-node]').forEach(button => button.addEventListener('click', event => {
       const id = event.currentTarget.dataset.node;
-      if (nodes.some(n=>n.id===id)) { const mobile=window.matchMedia('(max-width: 767px)').matches; if(detailCollapsed){detailCollapsed=false;pendingFit=true;} state.selected = id; state.selectedEdge = null; state.activeTab = '详情'; rememberNodePick(id); if(mobile)sheetSnap=64;renderSphere(state.view,options);syncSphereUrl();if(mobile)requestAnimationFrame(()=>focusNode(id)); }
+      if (nodes.some(n=>n.id===id)) selectNode(id, options, { reveal: true, focus: 'mobile' });
     }));
-     document.querySelectorAll('[data-row-node]').forEach(row => row.addEventListener('click', () => { if(detailCollapsed){detailCollapsed=false;pendingFit=true;} state.selected=row.dataset.rowNode; state.selectedEdge=null; state.activeTab='详情';rememberNodePick(row.dataset.rowNode);if(window.matchMedia('(max-width: 767px)').matches)sheetSnap=64;renderSphere(state.view,options);syncSphereUrl(); }));
+     document.querySelectorAll('[data-row-node]').forEach(row => row.addEventListener('click', () => selectNode(row.dataset.rowNode, options, { reveal: true, focus: 'mobile' })));
     document.querySelectorAll('[data-tab]').forEach(button => button.addEventListener('click', () => { state.activeTab=button.dataset.tab; renderSphere(state.view,options);syncSphereUrl();const body=document.querySelector('.panel-body');if(body){body.classList.add('tab-enter');window.setTimeout(()=>body.classList.remove('tab-enter'),220);} }));
     document.querySelector('[data-action="travel"]')?.addEventListener('click', () => {
       const focus = selectedNode() ? selectedNode().name : state.theme;
@@ -1445,8 +1556,9 @@
     });
     document.querySelector('[data-action="explore-own"]')?.addEventListener('click', event => { event.preventDefault(); state.theme='深度学习基础'; go('home'); });
     document.querySelector('.detail-panel .close')?.addEventListener('click', () => { const panel=document.querySelector('.detail-panel');if(panel?.classList.contains('mobile-bottom-sheet')&&window.matchMedia('(max-width: 767px)').matches){collapseSheet();return;}panel.hidden=true;document.querySelector('.sphere-workspace')?.classList.add('detail-hidden');detailCollapsed=true;document.querySelector('[data-zoom="in"]')?.focus();toast('详情面板已收起');requestAnimationFrame(()=>document.querySelector('.sphere-zoom-dock [data-zoom="fit"]')?.click()); });
-     document.querySelector('.mobile-legend-trigger')?.addEventListener('click',event=>{const pop=document.querySelector('.mobile-legend-popover');if(!pop)return;pop.hidden=!pop.hidden;event.currentTarget.setAttribute('aria-expanded',String(!pop.hidden));});
-     document.querySelector('.mobile-legend-close')?.addEventListener('click',()=>{const pop=document.querySelector('.mobile-legend-popover');if(pop)pop.hidden=true;document.querySelector('.mobile-legend-trigger')?.setAttribute('aria-expanded','false');});
+     document.querySelector('.mobile-legend-trigger')?.addEventListener('click',event=>{const pop=document.querySelector('.mobile-legend-popover');if(!pop)return;pop.hidden=!pop.hidden;const pad=document.querySelector('.mobile-legend-backdrop');if(pad)pad.hidden=pop.hidden;event.currentTarget.setAttribute('aria-expanded',String(!pop.hidden));});
+     document.querySelector('.mobile-legend-close')?.addEventListener('click',()=>{const pop=document.querySelector('.mobile-legend-popover');if(pop)pop.hidden=true;const pad=document.querySelector('.mobile-legend-backdrop');if(pad)pad.hidden=true;document.querySelector('.mobile-legend-trigger')?.setAttribute('aria-expanded','false');});
+     document.querySelector('.mobile-legend-backdrop')?.addEventListener('click',()=>{const pop=document.querySelector('.mobile-legend-popover');if(pop)pop.hidden=true;const pad=document.querySelector('.mobile-legend-backdrop');if(pad)pad.hidden=true;document.querySelector('.mobile-legend-trigger')?.setAttribute('aria-expanded','false');});
     document.querySelector('.canvas-legend-trigger')?.addEventListener('click',event=>{const panel=document.querySelector('.canvas-legend-panel');if(!panel)return;const opening=panel.hidden;panel.hidden=!opening;event.currentTarget.setAttribute('aria-expanded',String(opening));if(opening){legendView={zoom,panX,panY};window.setTimeout(()=>fitGraph(),60);}else if(legendView){zoom=legendView.zoom;panX=legendView.panX;panY=legendView.panY;legendView=null;setZoom();}});
     document.querySelector('.canvas-legend-close')?.addEventListener('click',()=>{const panel=document.querySelector('.canvas-legend-panel');if(panel)panel.hidden=true;document.querySelector('.canvas-legend-trigger')?.setAttribute('aria-expanded','false');if(legendView){zoom=legendView.zoom;panX=legendView.panX;panY=legendView.panY;legendView=null;setZoom();}});
     document.querySelector('[data-action="dismiss-banner"]')?.addEventListener('click',event=>{bannerDismissed=true;event.currentTarget.closest('.sphere-degraded')?.remove();requestAnimationFrame(()=>fitGraph());});
@@ -1454,7 +1566,7 @@
     document.querySelectorAll('.mobile-legend-item').forEach(button=>button.addEventListener('click',()=>applyFilter(button.dataset.filter)));
     const setZoom=()=>{
        const graph=document.getElementById('star-content'); if(graph) graph.style.transform=`translate(${panX}px,${panY}px) scale(${zoom})`;
-       const label=document.getElementById('zoom-value'); if(label) label.textContent=`${Math.round(zoom*100)}%`;
+       document.querySelectorAll('[data-zoom-value]').forEach(el=>{el.textContent=`${Math.round(zoom*100)}%`;});
         const canvas=document.querySelector('.sphere-canvas-wrap .canvas');
         if(canvas){canvas.style.setProperty('--label-scale',String(1/zoom));canvas.toggleAttribute('data-labels-hidden',window.matchMedia('(max-width: 767px)').matches&&zoom<.85);}
     };
@@ -1464,13 +1576,17 @@
       const bounds=nodes.reduce((box,node)=>({minX:Math.min(box.minX,node.x),maxX:Math.max(box.maxX,node.x),minY:Math.min(box.minY,node.y),maxY:Math.max(box.maxY,node.y)}),{minX:100,maxX:0,minY:100,maxY:0});
       const spanX=Math.max(1,bounds.maxX-bounds.minX),spanY=Math.max(1,bounds.maxY-bounds.minY);
       const cRect=canvas.getBoundingClientRect();
-      const rectOf=selector=>{const el=canvas.querySelector(selector);return el?el.getBoundingClientRect():null;};
+      const rectOf=selector=>{const el=canvas.querySelector(selector);if(!el)return null;const rect=el.getBoundingClientRect();return rect.width||rect.height?rect:null;};
       const badge=rectOf('.sphere-canvas-count'), legendBtn=rectOf('.canvas-legend-trigger'), dock=rectOf('.sphere-zoom-dock'), demoBadge=rectOf('.demo-badge'), noteEl=canvas.querySelector('.canvas-note');
-      const noteRect=noteEl?noteEl.getBoundingClientRect():null;
+      const noteRectRaw=noteEl?noteEl.getBoundingClientRect():null;
+      const noteRect=noteRectRaw&&(noteRectRaw.width||noteRectRaw.height)?noteRectRaw:null;
+      const mobileTools=rectOf('.mobile-map-tools'), mobileDock=rectOf('.mobile-zoom-dock');
       let padTop=16,padBottom=16,padLeft=16,padRight=16;
       if(badge){padTop=Math.max(padTop,badge.bottom-cRect.top+16);padLeft=Math.max(padLeft,badge.right-cRect.left+16);}
       if(legendBtn){padTop=Math.max(padTop,legendBtn.bottom-cRect.top+16);padRight=Math.max(padRight,cRect.right-legendBtn.left+16);}
       if(dock){padBottom=Math.max(padBottom,cRect.bottom-dock.top+16);}
+      if(mobileTools){padTop=Math.max(padTop,mobileTools.bottom-cRect.top+8);}
+      if(mobileDock){padBottom=Math.max(padBottom,cRect.bottom-mobileDock.top+8);}
       if(demoBadge){padBottom=Math.max(padBottom,cRect.bottom-demoBadge.top+16);padRight=Math.max(padRight,cRect.right-demoBadge.left+16);}
       if(noteRect){padBottom=Math.max(padBottom,cRect.bottom-noteRect.top+16);}
       const legendPanel=canvas.querySelector('.canvas-legend-panel:not([hidden])');
@@ -1545,8 +1661,8 @@
           if(gesture.type==='node'&&gesture.moved){const rect=canvas.getBoundingClientRect();gesture.node.x=Math.max(4,Math.min(96,gesture.node.x+dx/(rect.width*zoom)*100));gesture.node.y=Math.max(6,Math.min(94,gesture.node.y+dy/(rect.height*zoom)*100));gesture.lastX=event.clientX;gesture.lastY=event.clientY;renderMobileGraph();return;}
          if(gesture.type==='pan'){panX=gesture.originX+(event.clientX-gesture.startX);panY=gesture.originY+(event.clientY-gesture.startY);setZoom();}
        });
-         const stopPointer=event=>{const cancelled=event.type==='pointercancel';if(mobile&&pointers.has(event.pointerId)){pointers.delete(event.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={type:'pan',startX:point.x,startY:point.y,originX:panX,originY:panY,moved:true};}else if(!pointers.size){if(!cancelled&&gesture?.type==='edge'&&!gesture.moved){state.selectedEdge=gesture.index;state.activeTab='关联';sheetSnap=40;renderSphere(state.view,options);}else if(!cancelled&&gesture?.type==='node'&&!gesture.moved){const id=gesture.node.id;state.selected=id;state.selectedEdge=null;state.activeTab='详情';sheetSnap=64;renderSphere(state.view,options);requestAnimationFrame(()=>focusNode(id));}gesture=null;canvas.classList.remove('is-dragging');}return;}
-          if(!cancelled&&gesture?.type==='edge'&&!gesture.moved){state.selectedEdge=gesture.index;if(mobile){state.activeTab='关联';sheetSnap=40;}renderSphere(state.view,options);return;}if(!cancelled&&gesture?.type==='node'&&!gesture.moved){const id=gesture.node.id;state.selected=id;state.selectedEdge=null;state.activeTab='详情';if(mobile)sheetSnap=64;renderSphere(state.view,options);if(mobile)requestAnimationFrame(()=>focusNode(id));}gesture=null;canvas.classList.remove('is-dragging');};
+         const stopPointer=event=>{const cancelled=event.type==='pointercancel';if(mobile&&pointers.has(event.pointerId)){pointers.delete(event.pointerId);if(pointers.size===1){const point=[...pointers.values()][0];gesture={type:'pan',startX:point.x,startY:point.y,originX:panX,originY:panY,moved:true};}else if(!pointers.size){if(!cancelled&&gesture?.type==='edge'&&!gesture.moved){state.selectedEdge=gesture.index;state.activeTab='关联';sheetSnap=40;renderSphere(state.view,options);}else if(!cancelled&&gesture?.type==='node'&&!gesture.moved){selectNode(gesture.node.id,options,{snap:64,focus:'always'});}gesture=null;canvas.classList.remove('is-dragging');}return;}
+          if(!cancelled&&gesture?.type==='edge'&&!gesture.moved){state.selectedEdge=gesture.index;if(mobile){state.activeTab='关联';sheetSnap=40;}renderSphere(state.view,options);return;}if(!cancelled&&gesture?.type==='node'&&!gesture.moved){selectNode(gesture.node.id,options,{focus:'mobile'});}gesture=null;canvas.classList.remove('is-dragging');};
        canvas.addEventListener('pointerup',stopPointer);canvas.addEventListener('pointercancel',stopPointer);
        canvas.addEventListener('wheel',event=>{
         event.preventDefault();
@@ -1558,12 +1674,12 @@
         const rect=canvas.getBoundingClientRect();
         const point={x:50+((event.clientX-rect.left-rect.width/2-panX)/zoom)/rect.width*100,y:50+((event.clientY-rect.top-rect.height/2-panY)/zoom)/rect.height*100};
         const nearest=nodeButton?.dataset.node||nodes.slice().sort((a,b)=>Math.hypot(a.x-point.x,a.y-point.y)-Math.hypot(b.x-point.x,b.y-point.y))[0]?.id;
-        if(nearest){state.selected=nearest;state.selectedEdge=null;if(nodeButton){focusNode(nearest);}else{renderSphere(state.view,options);focusNode(nearest);}}
+        if(nearest){if(nodeButton){state.selected=nearest;state.selectedEdge=null;rememberNodePick(nearest);syncSphereUrl();focusNode(nearest);}else{selectNode(nearest,options,{focus:'always'});}}
       });
       canvas.addEventListener('keydown',event=>{
         const focusedNode=event.target.closest('[data-node]');
         if(event.key==='Escape'){event.preventDefault();state.selected=null;state.selectedEdge=null;renderSphere(state.view,options);document.querySelector('.detail-panel')?.setAttribute('hidden','');document.querySelector('.sphere-workspace')?.classList.add('detail-hidden');document.querySelector('.sphere-canvas-wrap .canvas')?.focus();return;}
-        if(event.key==='Enter'){event.preventDefault();if(focusedNode){state.selected=focusedNode.dataset.node;rememberNodePick(focusedNode.dataset.node);state.selectedEdge=null;state.activeTab='详情';renderSphere(state.view,options);document.querySelector('.detail-panel')?.removeAttribute('hidden');document.querySelector('.sphere-workspace')?.classList.remove('detail-hidden');}else if(state.selected)focusNode(state.selected);return;}
+        if(event.key==='Enter'){event.preventDefault();if(focusedNode){selectNode(focusedNode.dataset.node,options);document.querySelector('.detail-panel')?.removeAttribute('hidden');document.querySelector('.sphere-workspace')?.classList.remove('detail-hidden');}else if(state.selected)focusNode(state.selected);return;}
         const directions={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]};
         const direction=directions[event.key];if(!direction)return;
         event.preventDefault();
@@ -1571,7 +1687,7 @@
         const next=nodes.map(node=>({node,dx:node.x-current.x,dy:node.y-current.y})).filter(item=>item.dx*direction[0]+item.dy*direction[1]>0).sort((a,b)=>{
           const score=item=>{const forward=item.dx*direction[0]+item.dy*direction[1],side=Math.abs(item.dx*direction[1]-item.dy*direction[0]);return forward+side*2;};return score(a)-score(b);
         })[0]?.node;
-        if(next){state.selected=next.id;state.selectedEdge=null;renderSphere(state.view,options);document.querySelector(`[data-node="${next.id}"]`)?.focus({preventScroll:true});}
+        if(next){selectNode(next.id,options);document.querySelector(`[data-node="${next.id}"]`)?.focus({preventScroll:true});}
       });
     }
     if(canvas&&graph&&(activeMode==='degraded'||activeMode==='ready')&&state.view==='map'&&canvas.clientWidth>0&&(!sphereFitDone||pendingFit)){
@@ -1581,10 +1697,10 @@
     }
     document.querySelector('[data-action="share-link"]')?.addEventListener('click',shareCurrent);
     document.querySelectorAll('[data-action="regenerate"]').forEach(button=>button.addEventListener('click',()=>{loadSphereGraph(state.theme||GRAPH_DEFAULT_TOPIC,{force:true,keepGraph:true});}));
-    document.querySelector('[data-action="clear-canvas"]')?.addEventListener('click',()=>{state.filter='';state.selected=nodes[0]?.id||'';zoom=1;panX=0;panY=0;renderSphere('map',options);toast('已清除筛选并重置画布视图');});
+    document.querySelector('[data-action="clear-canvas"]')?.addEventListener('click',()=>{state.filter='';state.selected=nodes[0]?.id||'';zoom=1;panX=0;panY=0;renderSphere('map',options);syncSphereUrl();toast('已清除筛选并重置画布视图');});
     document.querySelector('[data-action="export"]')?.addEventListener('click',()=>openExportDialog('graph'));
-    document.querySelectorAll('[data-concept]').forEach(chip=>chip.addEventListener('click',()=>{ const match=nodes.find(n=>n.name===chip.dataset.concept); if(match){state.selected=match.id;state.selectedEdge=null;state.activeTab='详情';if(window.matchMedia('(max-width: 767px)').matches){sheetSnap=40;renderSphere(state.view,options);setTimeout(()=>focusNode(match.id),0);}else renderSphere(state.view,options);}else toast('当前星图中没有这个概念的节点'); }));
-     document.querySelectorAll('[data-relation-index]').forEach(card=>card.addEventListener('click',event=>{if(event.target.closest('.relation-explanation')){card.classList.toggle('expanded');return;}const index=Number(card.dataset.relationIndex);const relation=edges[index];if(card.classList.contains('expanded')){card.classList.remove('expanded');return;}if(relation){state.selectedEdge=index;const next=relation[0]===state.selected?relation[1]:relation[0];state.selected=next;sheetSnap=40;renderSphere(state.view,options);requestAnimationFrame(()=>focusNode(next));}}));
+    document.querySelectorAll('[data-concept]').forEach(chip=>chip.addEventListener('click',()=>{ const match=nodes.find(n=>n.name===chip.dataset.concept); if(!match){toast('当前星图中没有这个概念的节点');return;} selectNode(match.id,options,{snap:40,focus:'always'}); }));
+     document.querySelectorAll('[data-relation-index]').forEach(card=>card.addEventListener('click',event=>{if(event.target.closest('.relation-explanation')){card.classList.toggle('expanded');return;}const index=Number(card.dataset.relationIndex);const relation=edges[index];if(card.classList.contains('expanded')){card.classList.remove('expanded');return;}if(relation){const next=relation[0]===state.selected?relation[1]:relation[0];selectNode(next,options,{edge:index,snap:40,keepTab:true,focus:'always'});}}));
     document.querySelectorAll('.relation-explanation').forEach(text=>text.addEventListener('click',event=>{event.stopPropagation();text.closest('.mobile-relation-card').classList.toggle('expanded');}));
     const mobileSheet=document.querySelector('.mobile-bottom-sheet');
     if(mobileSheet){
@@ -1688,7 +1804,10 @@
       el.classList.toggle('is-pending', i > timelineStage);
     });
     const copy = root.querySelector('.gen-copy');
-    if (copy) copy.textContent = timelineElapsed >= TIMELINE_REASSURE_AT ? '这个主题内容较多，仍在生成中…' : TIMELINE_STAGES[Math.min(timelineStage, TIMELINE_STAGES.length - 1)].copy;
+    if (copy) {
+      const base = timelineElapsed >= TIMELINE_REASSURE_AT ? '这个主题内容较多，仍在生成中…' : TIMELINE_STAGES[Math.min(timelineStage, TIMELINE_STAGES.length - 1)].copy;
+      copy.textContent = `生成中 · ${base}（已等待 ${timelineElapsed} 秒）`;
+    }
   }
   function timelineDataStateChip() {
     if (!timelineMeta) return '';
@@ -1860,22 +1979,47 @@
     }, 1000);
     const controller = new AbortController();
     timelineController = controller;
-    try {
-      const response = await fetch(TIMELINE_ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(options.force ? { topic, force: true } : { topic }),
-        signal: controller.signal
-      });
-      const data = await response.json().catch(() => null);
+    const onJobTick = (state) => {
       if (seq !== timelineRequestSeq) return;
-      timelineStage = 2;
+      if (typeof state.elapsed === 'number') timelineElapsed = state.elapsed;
+      if (state.stage === 'details') timelineStage = Math.max(timelineStage, 1);
+      else if (state.stage === 'verify') timelineStage = Math.max(timelineStage, 2);
       paintTimelineProgress();
-      if (!response.ok || !data || !data.ok || !data.timeline) {
+    };
+    try {
+      /* 有未过期的同主题任务（切页/刷新回来）时直接续查，避免重复生成 */
+      const resumed = options.force ? null : reusableJob('timeline', topic);
+      let data;
+      if (resumed) {
+        data = await pollGenerationJob('timeline', resumed.jobId, controller.signal, onJobTick);
+      } else {
+        const response = await fetch(TIMELINE_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(options.force ? { topic, force: true } : { topic }),
+          signal: controller.signal
+        });
+        data = await response.json().catch(() => null);
+        if (seq !== timelineRequestSeq) return;
+        if (!response.ok || !data || !data.ok) {
+          const failure = new Error((data && data.message) || '这个主题的时间轴暂时生成失败，换个说法或稍后再试');
+          failure.code = (data && data.code) || (response.status === 429 ? 'RATE_LIMIT' : response.status === 400 ? 'INVALID_TOPIC' : 'GEN_FAILED');
+          throw failure;
+        }
+        if (data.status === 'pending' && data.jobId) {
+          writeJob('timeline', data.jobId, topic);
+          data = await pollGenerationJob('timeline', data.jobId, controller.signal, onJobTick);
+        }
+      }
+      if (seq !== timelineRequestSeq) return;
+      if (!data || !data.ok || !data.timeline) {
         const failure = new Error((data && data.message) || '这个主题的时间轴暂时生成失败，换个说法或稍后再试');
-        failure.code = (data && data.code) || (response.status === 429 ? 'RATE_LIMIT' : response.status === 400 ? 'INVALID_TOPIC' : 'GEN_FAILED');
+        failure.code = (data && data.code) || 'GEN_FAILED';
         throw failure;
       }
+      clearJob('timeline');
+      timelineStage = 2;
+      paintTimelineProgress();
       const events = buildTimelineData(data.timeline);
       if (!events.length) throw new Error('这个主题暂时没有可用的时间轴事件');
       timelineData = events;
@@ -1897,13 +2041,13 @@
       syncTimelineUrl();
       if (timelineHighlightIndex >= 0) {
         requestAnimationFrame(() => {
-          document.querySelector('.timeline-layout')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
           scrollTimelineTo(timelineHighlightIndex);
         });
       }
     } catch (error) {
       if (seq !== timelineRequestSeq) return;
       if (timelineTimer) { window.clearInterval(timelineTimer); timelineTimer = null; }
+      clearJob('timeline');
       const aborted = Boolean(error && error.name === 'AbortError');
       const message = aborted
         ? '生成超时，请重试或换个主题'

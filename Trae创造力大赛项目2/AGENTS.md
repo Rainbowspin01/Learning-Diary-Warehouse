@@ -91,9 +91,12 @@ http://localhost:5501/index.html
 | `AI_BASE_URL` | 否 | `https://api.deepseek.com` | OpenAI 兼容网关，末尾斜杠会被去掉 |
 | `AI_MODEL` | 否 | `deepseek-flash` | 模型名；会出现在 `/api/health` 中 |
 | `PORT` | 否 | `5501` | 监听端口 |
+| `MINDSPACE_DATA_DIR` | 否 | `data/` | 缓存目录；线上指向可写临时目录（如 `/tmp/mindspace`），种子文件始终读 `data/` |
+| `MINDSPACE_CACHE` | 否 | 空 | 设为 `memory` 时跳过 SQLite，强制内存缓存，用于复现无 `node:sqlite` 的运行时 |
 
 - 健康检查：`curl http://localhost:5501/api/health` → `{"ok":true,"model":"...","keyConfigured":true}`（绝不返回 key 内容）。
-- 语言运行要求：使用内置 `node:sqlite`，需 **Node ≥ 22.5**（当前实测 Node 26.13.1）。
+- 语言运行要求：默认使用内置 `node:sqlite`，需 **Node ≥ 22.5**（当前实测 Node 26.13.1）。`node:sqlite` 已改为惰性加载，在 Node 20 等无该模块的运行时下自动降级为**进程内存缓存**（种子数据仍会载入，重启或实例回收后丢失），服务不会启动失败。
+- 线上站点：Trae 一键部署（FunctionWeb · `nodejs20`）→ `https://37oigoiagnaxeustg2o.traesite.cn`；启动脚本 `run.sh`，`PORT=8000`，`MINDSPACE_DATA_DIR=/tmp/mindspace`，密钥经运行时环境变量注入，`.env` 与 `data/*.db` 不进部署包。
 
 ---
 
@@ -104,8 +107,10 @@ http://localhost:5501/index.html
 | 方法 | 路径 | 用途 | 说明 |
 | --- | --- | --- | --- |
 | GET/HEAD | `/api/health` | 健康检查 | `{ ok, model, keyConfigured }` |
-| POST | `/api/graph` | 知识星图生成 | 缓存优先；`force:true` 绕过缓存并覆盖 |
-| POST | `/api/timeline` | 科研时光机生成 | 同上，规则完全一致 |
+| POST | `/api/graph` | 创建知识星图任务 | 缓存命中直接返回完整结果；未命中立即返回 `jobId`，服务端继续生成 |
+| GET | `/api/graph/status?jobId=` | 查询星图任务状态 | `pending/running/done/error`；done 返回完整 `graph` |
+| POST | `/api/timeline` | 创建科研时光机任务 | 同上，规则完全一致 |
+| GET | `/api/timeline/status?jobId=` | 查询时间轴任务状态 | 同上，done 返回完整 `timeline` |
 | POST | `/api/ask` | AI 问答 / 节点追问 | 无状态转发，不落盘；支持 `X-User-Key` |
 | POST | `/api/search` | 意图判定 | 纯规则，不调用模型 |
 | 其他 `/api/*` | — | 404 | `{ ok:false, message:"接口不存在" }` |
@@ -135,14 +140,15 @@ http://localhost:5501/index.html
 - 效果：「深度学习」「深度学习 基础」「深度学习基础」命中同一行缓存；同一主题只保留一行。
 - 启动时 `migrateTopicAliases()` 合并历史别名行：`timelines` 取事件最多的版本（并列取较新），`graphs` 取较新生成的版本。
 - 种子：`seedGraphCache()` / `seedTimelineCache()` 以 `ON CONFLICT DO NOTHING` 写入，**不会覆盖用户重新生成的结果**；种子条目支持 `aliases` 数组映射多个键。
-- SQLite 打开失败时服务**不退出**，以无缓存模式运行（每次都真实生成），日志记录 `SQLite 不可用`。
+- SQLite 打开失败时服务**不退出**，降级为内存缓存（种子照常载入，实例回收后丢失），日志记录 `backend=memory`；运行时缺少 `node:sqlite`（如 Node 20）走同一条降级路径。
 - 无 TTL 清理：缓存目前永久保留（与「30 天保留」需求不一致，见第 12 节待办）。
 
 ### 5.4 生成流水线（graph / timeline 同构）
 
 1. 校验主题：`trim` 后按字符计长 **2—80**，且至少含一个字母或数字。
-2. `force !== true` 时先读缓存，命中直接返回 `source:"cache"` + `cachedAt`。
-3. 未命中则计一次新生成限流，然后进入**两步生成**：
+2. `force !== true` 时先读缓存，命中直接返回 `source:"cache"` + `cachedAt` + `status:"done"`。
+3. 未命中则计一次新生成限流，然后**立即创建内存任务并返回 `{ ok:true, status:"pending", jobId }`**，生成在服务端继续执行（前端每 2 秒轮询状态接口）；任务状态与结果只存进程内存，30 分钟过期、重启丢失。
+4. 任务体内的**两步生成**：
    - 第一步（`max_tokens 8192`）：只出清单。星图 = 节点 14 个（校验区间 12—16）；时间轴 = 事件 7—10 个且年份升序。
    - 第二步（`max_tokens 12000`，串行执行）：补全关系与详情。星图 = 关系 15—18 条（校验区间 12—30）+ 每节点 `keyPoints`/`prerequisites`/`sources`；时间轴 = 每事件 `background/coreQuestion/breakthrough/impact/relatedConcepts/sources`。
 4. 每步最多 **2 次**：第 2 次自动降档（更短要求、可省略 sources）并把上一次的校验失败原因回灌给模型；输出被截断（`finish_reason=length`）时也走降档重试。
@@ -211,7 +217,7 @@ JSON 解析：`parseJsonObject()` 容忍 ```json 包裹与前后说明文字，`
   - `GRAPH_ENDPOINT = '/api/graph'`、`GRAPH_DEFAULT_TOPIC = '深度学习基础'`
   - `TIMELINE_ENDPOINT = '/api/timeline'`、`TIMELINE_DEFAULT_TOPIC = '深度学习基础'`
   - 归一化在后端完成，前端**原样传主题**，不要在前端做「基础」裁剪。
-- 加载体验：四段真实阶段（星图：生成知识节点 → 生成关系与详情 → 校验结构 → 渲染星图；时间轴：生成事件清单 → 补全事件详情 → 校验结构 → 渲染时间轴），15s 推进到第二阶段、30s 起显示「内容较多，仍在生成中…」安抚文案、**150s 硬超时**。
+- 加载体验：四段真实阶段（星图：生成知识节点 → 生成关系与详情 → 校验结构 → 渲染星图；时间轴：生成事件清单 → 补全事件详情 → 校验结构 → 渲染时间轴），进度文案显示「生成中 · … （已等待 N 秒）」，15s 推进到第二阶段、30s 起显示「内容较多，仍在生成中…」安抚文案、**150s 硬超时**；提交后每 **2 秒**轮询 `/api/graph|timeline/status`，jobId 存 `sessionStorage`（`mindspace-jobs`），切页/刷新回来凭同主题 jobId 续查而不重复生成。
 - 成功后会显示数据状态：缓存命中标注「已加载缓存 · 日期」，实时生成标注「实时生成」；`force:true` 走“重新生成”并覆盖缓存。
 - 失败展示带重试的提示卡，**不回落演示数据**。
 
