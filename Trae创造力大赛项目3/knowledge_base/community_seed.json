@@ -1,0 +1,74 @@
+[
+  {
+    "contract_type": "rent",
+    "city": "上海",
+    "risk_tag": "押金克扣 · 200% 违约金",
+    "masked_clause": "乙方在租赁期内因任何原因提前退租的，押金一律不予退还，且须额外赔偿相当于两个月租金的违约金。",
+    "plain_warning": "没收押金+双倍违约金双重惩罚，超过实际损失部分不受法律保护。",
+    "counter_clause": "提前 30 日书面通知解约，违约金最高不超过 1 个月租金；自行转租成功则押金全额退还。",
+    "law_ref": "《民法典》第 585 条",
+    "hit_count": 328,
+    "created_at": "2026-06-27",
+    "status": "approved"
+  },
+  {
+    "contract_type": "labor",
+    "city": "深圳",
+    "risk_tag": "隐性培训贷 · 招转培",
+    "masked_clause": "乙方入职前须参加合作机构岗前实训，费用 19,800 元通过指定分期平台贷款支付，满 1 年后公司分期报销。",
+    "plain_warning": "典型招转培骗局！所谓「报销」往往设满苛刻条件，最终人财两空还背网贷。",
+    "counter_clause": "入职培训由用人单位免费提供，绝不办理任何第三方消费贷或教育分期。",
+    "law_ref": "《劳动合同法》第 9 条",
+    "hit_count": 276,
+    "created_at": "2026-06-26",
+    "status": "approved"
+  },
+  {
+    "contract_type": "gig",
+    "city": "北京",
+    "risk_tag": "伪外包 · 诱导注册个体户",
+    "masked_clause": "配送员须先在手机端注册成为个体工商户再签署承揽协议，并自愿放弃工伤认定与社保权益。",
+    "plain_warning": "以个体户名义剥离劳动保障，出交通事故后平台与站点甩锅不管。",
+    "counter_clause": "拒绝强制注册个体户，要求明确投保职业伤害保障与第三者责任险。",
+    "law_ref": "人社部八部门指导意见",
+    "hit_count": 214,
+    "created_at": "2026-06-25",
+    "status": "approved"
+  },
+  {
+    "contract_type": "rent",
+    "city": "杭州",
+    "risk_tag": "强制高价保洁折旧费",
+    "masked_clause": "无论乙方退租时房屋清洁程度如何，均须从押金中统一扣除 800 元深度保洁及空气治理费。",
+    "plain_warning": "打扫得再干净也要被明抢 800 元，属于典型的不合理加重承租人负担。",
+    "counter_clause": "退房时保持房屋洁净恢复交房原状即可，免收固定保洁折旧费。",
+    "law_ref": "《民法典》第 497 条",
+    "hit_count": 195,
+    "created_at": "2026-06-24",
+    "status": "approved"
+  },
+  {
+    "contract_type": "labor",
+    "city": "广州",
+    "risk_tag": "试用期超上限且断社保",
+    "masked_clause": "本合同期限一年，试用期六个月，试用期间暂不办理社保公积金登记，转正后统一缴纳。",
+    "plain_warning": "1 年期合同试用期法定最多 2 个月，且入职 30 日内必须缴社保，直接违法！",
+    "counter_clause": "1 年期合同试用期不超过 2 个月，入职当月依法足额缴纳五险一金。",
+    "law_ref": "《劳动合同法》第 19 条",
+    "hit_count": 183,
+    "created_at": "2026-06-23",
+    "status": "approved"
+  },
+  {
+    "contract_type": "consume",
+    "city": "成都",
+    "risk_tag": "健身房/教培概不退费",
+    "masked_clause": "本预付卡一经售出概不退换，超过有效期限余额自动清零，最终解释权归本公司所有。",
+    "plain_warning": "「概不退费+过期清零」属于典型无效霸王格式条款，消费者依法享有合理退费权。",
+    "counter_clause": "未消费课时/次数可按约定比例办理退费，过期余额支持免费延期或退还。",
+    "law_ref": "《消费者权益保护法》第 26 条",
+    "hit_count": 162,
+    "created_at": "2026-06-22",
+    "status": "approved"
+  }
+]

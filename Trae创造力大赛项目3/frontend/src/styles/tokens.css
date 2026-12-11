@@ -1,0 +1,22 @@
+:root {
+  /* Brand & Neutral Tokens */
+  --color-brand-primary: #1B4332;
+  --color-brand-hover: #2D6A4F;
+  --color-brand-soft: #E9F5EE;
+  --color-bg-page: #F7F7F4;
+  --color-bg-card: #FFFFFF;
+  --color-border: #E5E7EB;
+  --color-text-primary: #111827;
+  --color-text-secondary: #4B5563;
+  --color-text-muted: #9CA3AF;
+
+  /* Risk Semantic Tokens */
+  --color-risk-high: #DC2626;
+  --color-risk-high-bg: rgba(220, 38, 38, 0.16);
+  --color-risk-medium: #D97706;
+  --color-risk-medium-bg: rgba(217, 119, 6, 0.16);
+  --color-risk-safe: #059669;
+  --color-risk-safe-bg: rgba(5, 150, 105, 0.14);
+  --color-risk-missing: #4F46E5;
+  --color-risk-missing-bg: rgba(79, 70, 229, 0.12);
+}

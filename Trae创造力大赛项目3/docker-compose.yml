@@ -1,0 +1,82 @@
+# 「合同照妖镜 (ContractLens)」一键启动栈：postgres(pgvector) + backend + frontend
+# 使用前：复制 .env.example 为 .env，并至少修改 POSTGRES_PASSWORD
+#   docker compose up -d --build
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: contractlens-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-contractlens}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?请先在根目录 .env 中设置 POSTGRES_PASSWORD}"
+      POSTGRES_DB: ${POSTGRES_DB:-contractlens}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - contractlens_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-contractlens} -d ${POSTGRES_DB:-contractlens}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: contractlens-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 容器内通过服务名访问数据库，覆盖 .env 中的 localhost 地址
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-contractlens}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-contractlens}
+      KNOWLEDGE_BASE_DIR: /knowledge_base
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:3000,http://localhost:3001}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      # 种子数据只读挂载，修改 knowledge_base 后重启 backend 即可生效
+      - ./knowledge_base:/knowledge_base:ro
+      # 非阅后即焚模式的页图持久化（阅后即焚只存内存，不写此卷）
+      - contractlens_uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=3)"
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  frontend:
+    # 说明：frontend/Dockerfile 与生产 standalone 构建属于 Phase 4 范围，
+    # 当前以官方 Node 镜像 + 源码挂载方式拉起开发服务，不修改 frontend/ 内任何文件。
+    image: node:20-alpine
+    container_name: contractlens-frontend
+    restart: unless-stopped
+    working_dir: /app
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000}
+      BACKEND_INTERNAL_URL: http://backend:8000
+      # Windows 宿主机挂载卷的文件监听兜底
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./frontend:/app
+      # node_modules 使用独立命名卷，避免容器内依赖污染 Windows 本地开发环境
+      - contractlens_node_modules:/app/node_modules
+    command: sh -c "npm install && npm run dev -- --hostname 0.0.0.0 --port 3000"
+    ports:
+      - "3000:3000"
+    depends_on:
+      - backend
+
+volumes:
+  contractlens_pgdata:
+  contractlens_uploads:
+  contractlens_node_modules:
