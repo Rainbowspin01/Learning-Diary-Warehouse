@@ -4,6 +4,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
+    rootDir: Trae3
     dockerContext: .
     dockerfilePath: ./backend/Dockerfile
     healthCheckPath: /api/health
