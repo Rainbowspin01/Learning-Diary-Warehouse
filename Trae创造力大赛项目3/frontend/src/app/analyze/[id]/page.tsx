@@ -45,6 +45,18 @@ import { ReportExporter } from "@/components/ReportExporter";
 
 const KNOWN_STAGES: AnalyzeStage[] = ["idle", "ocr", "privacy", "rag", "llm", "done"];
 
+/** 分析页标题：场景化友好标题，不向用户暴露合同 UUID / 上传文件名 */
+const REPORT_TITLE_BY_TYPE: Record<ContractDocument["contract_type"], string> = {
+  rent: "房屋租赁合同",
+  labor: "劳动合同 / 入职协议",
+  gig: "零工承揽协议",
+  consume: "预付消费合同",
+};
+
+function reportTitle(contract: ContractDocument): string {
+  return `${REPORT_TITLE_BY_TYPE[contract.contract_type] ?? "合同"} · 排雷报告`;
+}
+
 /** SSE 事件数据解析：非 JSON 或空数据一律返回 null，避免抛错中断监听 */
 function parseEventData<T>(event: Event): T | null {
   if (!(event instanceof MessageEvent) || typeof event.data !== "string") return null;
@@ -413,8 +425,11 @@ export default function AnalyzeWorkbenchPage() {
 
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <h1 className="truncate text-xs sm:text-sm font-bold text-ink-primary">
-                {contract.title}
+              <h1
+                className="truncate text-xs sm:text-sm font-bold text-ink-primary"
+                title={contract.title}
+              >
+                {reportTitle(contract)}
               </h1>
               {contract.burn_after_read && (
                 <span className="hidden md:inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800">

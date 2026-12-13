@@ -35,7 +35,7 @@ BANK_RE = re.compile(r"(?<!\d)(\d(?:[ \-]?\d){15,18})(?!\d)")
 # 甲方/乙方等角色（含「姓名/联系人/承办人」）后紧跟的姓名：仅匹配姓名本身，不含角色标签
 NAME_ROLE_PATTERN = (
     r"(?:甲方|乙方|出租人|承租人|出租方|承租方|用人单位|劳动者|法定代表人|委托代理人"
-    r"|联系人|承办人|负责人|经办人|姓名)"
+    r"|联系人|承办人|负责人|经办人|姓名|签字人|签名人|签章人|签约人|签字|签名|签章)"
 )
 NAME_RE = re.compile(
     NAME_ROLE_PATTERN
@@ -159,8 +159,19 @@ def _char_weight(char: str) -> float:
     return 0.5
 
 
-def _span_bbox(line_bbox: list[float], text: str, start: int, end: int) -> list[float]:
-    """用字符宽度比例把敏感词映射为行内子串级 bbox（不遮整行）。"""
+def _span_bbox(
+    line_bbox: list[float],
+    text: str,
+    start: int,
+    end: int,
+    entity_type: str = "",
+) -> list[float]:
+    """用字符宽度比例把敏感词映射为行内子串级 bbox（不遮整行）。
+
+    OCR 只返回整行坐标，行内若存在表单式大间距，纯比例映射会让遮罩起点偏右。
+    因此按实体类型补安全边距（姓名需要覆盖前导字段标签的尾字符），宁可多遮不可漏遮；
+    同时上下各内缩 8%，避免遮罩压到相邻的条款标题。
+    """
     x1, y1, x2, y2 = line_bbox
     weights = [_char_weight(char) for char in text]
     total = sum(weights)
@@ -173,11 +184,23 @@ def _span_bbox(line_bbox: list[float], text: str, start: int, end: int) -> list[
 
     left = x1 + (x2 - x1) * (prefix[start] / total)
     right = x1 + (x2 - x1) * (prefix[end] / total)
+
+    # 以行高估计中文字宽（中文约为行高的 1.6 倍），姓名左扩 3 字宽以覆盖表单间距误差
+    char_w = max((y2 - y1) * 1.6, 0.004)
+    if entity_type == "name":
+        # 姓名长度已知：左侧留 0.8 字宽覆盖比例误差，再按字数定宽，避免右边界误盖后一个字段标签
+        left = max(x1, left - char_w * 0.8)
+        right = min(x2, left + max(end - start, 1) * char_w * 1.05 + char_w * 0.6)
+    else:
+        left = max(x1, left - char_w * 0.8)
+        right = min(x2, right + char_w * 0.4)
+
+    inset = (y2 - y1) * 0.08
     return [
-        round(max(x1, min(x2, left)), 4),
-        round(y1, 4),
-        round(max(x1, min(x2, right)), 4),
-        round(y2, 4),
+        round(left, 4),
+        round(y1 + inset, 4),
+        round(right, 4),
+        round(y2 - inset, 4),
     ]
 
 
@@ -211,7 +234,9 @@ def shield_lines(lines: list[OcrLine]) -> ShieldResult:
                 {
                     "id": f"m{counter}",
                     "page": line.page,
-                    "bbox": _span_bbox(line.bbox, line.text, span.start, span.end),
+                    "bbox": _span_bbox(
+                        line.bbox, line.text, span.start, span.end, span.entity_type
+                    ),
                     "entity_type": span.entity_type,
                     "label": label,
                     "masked_placeholder": placeholder,

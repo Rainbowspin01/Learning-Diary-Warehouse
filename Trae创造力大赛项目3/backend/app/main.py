@@ -46,13 +46,16 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
+cors_origins = settings.cors_origins_list
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
+    # 未配置白名单时放行全部来源（仅建议临时排查用）；配置后严格按白名单放行 Trae 前端域名
+    allow_origins=cors_origins or ["*"],
+    allow_credentials=bool(cors_origins),
     allow_methods=["*"],
     allow_headers=["*"],
 )
+logger.info("CORS 白名单：%s", ", ".join(cors_origins) if cors_origins else "未配置（放行全部来源）")
 
 # 非焚毁模式的页图静态目录（焚毁模式页图只走内存接口）
 settings.upload_dir.mkdir(parents=True, exist_ok=True)

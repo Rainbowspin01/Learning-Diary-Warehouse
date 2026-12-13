@@ -21,4 +21,5 @@ ENV KNOWLEDGE_BASE_DIR=/app/knowledge_base
 
 EXPOSE 8000
 
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Render 会注入 PORT（默认 10000），本地 / docker-compose 缺省 8000
+CMD ["sh", "-c", "uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}"]

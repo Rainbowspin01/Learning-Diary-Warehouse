@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from datetime import datetime
 from pathlib import Path
 
@@ -39,11 +40,25 @@ TYPE_LABELS = {
     "consume": "预付消费合同",
 }
 GENERIC_STEMS = {"image", "img", "scan", "upload", "photo", "合同", "document"}
+# 前端上传若把文件名写成 UUID / page_1 / 纯数字，标题会变成无意义字符，需回退为场景名
+UUID_STEM_RE = re.compile(
+    r"^[0-9a-f]{8}(-?[0-9a-f]{4}){3}-?[0-9a-f]{12}$",
+    re.IGNORECASE,
+)
+PLACEHOLDER_STEM_RE = re.compile(
+    r"^(?:page|img|image|scan|upload|photo|document|file)[-_]?\d*$|^\d+$",
+    re.IGNORECASE,
+)
 
 
 def _build_title(filename: str | None, contract_type: str) -> str:
     stem = Path(filename or "").stem.strip()
-    if stem and stem.lower() not in GENERIC_STEMS:
+    if (
+        stem
+        and stem.lower() not in GENERIC_STEMS
+        and not UUID_STEM_RE.match(stem)
+        and not PLACEHOLDER_STEM_RE.match(stem)
+    ):
         return f"《{stem[:40]}》"
     return f"《{TYPE_LABELS.get(contract_type, '合同')}》"
 

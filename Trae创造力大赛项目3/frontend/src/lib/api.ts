@@ -29,6 +29,13 @@ export const API_BASE_URL = (process.env.NEXT_PUBLIC_API_BASE_URL || "").replace
 /** 统一请求超时（毫秒） */
 export const REQUEST_TIMEOUT_MS = 15_000;
 
+/** 后端冷启动 / 休眠唤醒期间展示的统一提示（Render 免费实例首次访问约 30–60 秒） */
+export const SERVICE_WAKING_MESSAGE =
+  "服务唤醒中，请稍候…首次访问或休眠唤醒约需 30–60 秒，请勿关闭页面。";
+
+/** 网关层返回这些状态码时，通常意味着服务正在唤醒而不是业务错误 */
+const WAKE_STATUS_CODES = new Set([502, 503, 504]);
+
 /** 结构化中文接口错误：code / message 由后端原样透传给 UI */
 export class ApiError extends Error {
   readonly code: string;
@@ -72,6 +79,8 @@ export async function request<T>(
   init: RequestInit = {},
   timeoutMs = REQUEST_TIMEOUT_MS
 ): Promise<T> {
+  const method = (init.method || "GET").toUpperCase();
+  const readOnly = method === "GET" || method === "HEAD";
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -92,10 +101,15 @@ export async function request<T>(
 
     if (!response.ok) {
       const body = (payload ?? {}) as { code?: unknown; message?: unknown };
-      const message =
-        typeof body.message === "string" && body.message.trim()
-          ? body.message
-          : `请求失败（HTTP ${response.status}）`;
+      const hasBackendMessage =
+        typeof body.message === "string" && Boolean(body.message.trim());
+      // 网关 502/503/504 且没有后端结构化 message：判定为服务唤醒中，不当作业务错误
+      if (WAKE_STATUS_CODES.has(response.status) && !hasBackendMessage) {
+        throw new ApiError("SERVICE_WAKING", SERVICE_WAKING_MESSAGE, response.status);
+      }
+      const message = hasBackendMessage
+        ? (body.message as string)
+        : `请求失败（HTTP ${response.status}）`;
       const code =
         typeof body.code === "string" && body.code.trim()
           ? body.code
@@ -107,14 +121,20 @@ export async function request<T>(
   } catch (error) {
     if (error instanceof ApiError) throw error;
     if (error instanceof DOMException && error.name === "AbortError") {
+      if (readOnly) {
+        throw new ApiError("SERVICE_WAKING", SERVICE_WAKING_MESSAGE);
+      }
       throw new ApiError(
         "REQUEST_TIMEOUT",
         `请求超时（${Math.round(timeoutMs / 1000)} 秒），请确认后端服务已启动后重试。`
       );
     }
+    if (readOnly) {
+      throw new ApiError("SERVICE_WAKING", SERVICE_WAKING_MESSAGE);
+    }
     throw new ApiError(
       "NETWORK_ERROR",
-      "无法连接后端服务，请确认服务已启动；也可以先点击下方样例合同体验完整流程。"
+      "无法连接后端服务，可能正在唤醒（约 30–60 秒），请稍后重试；也可以先点击下方样例合同体验完整流程。"
     );
   } finally {
     clearTimeout(timer);

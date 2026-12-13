@@ -89,7 +89,7 @@ export const DEMO_CONTRACTS: Record<string, ContractDocument> = {
       {
         id: "m-rent-5",
         page: 1,
-        bbox: [0.2070, 0.190, 0.5452, 0.214],
+        bbox: [0.2070, 0.193, 0.5452, 0.210],
         entity_type: "address",
         label: "详细门牌号",
         masked_placeholder: "[已脱敏-地址]",
@@ -524,7 +524,7 @@ export const DEMO_CONTRACTS: Record<string, ContractDocument> = {
       {
         id: "m-gig-4",
         page: 1,
-        bbox: [0.4262, 0.190, 0.7071, 0.214],
+        bbox: [0.4262, 0.193, 0.7071, 0.210],
         entity_type: "address",
         label: "常住地址",
         masked_placeholder: "[已脱敏-地址]",

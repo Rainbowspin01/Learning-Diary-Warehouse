@@ -16,6 +16,11 @@ engine = create_async_engine(
     settings.database_url,
     echo=settings.sql_echo,
     pool_pre_ping=True,
+    pool_size=5,
+    max_overflow=5,
+    # Neon 免费实例会休眠，回收旧连接并设置建连超时，避免首个请求长时间挂起
+    pool_recycle=300,
+    connect_args={"timeout": 20},
 )
 
 SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
@@ -23,6 +28,7 @@ SessionLocal = async_sessionmaker(engine, expire_on_commit=False)
 
 async def init_database() -> None:
     """启用 vector 扩展并自动建表（幂等，可重复执行）。"""
+    logger.info("连接数据库：%s", settings.database_target)
     async with engine.begin() as conn:
         await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
     async with engine.begin() as conn:

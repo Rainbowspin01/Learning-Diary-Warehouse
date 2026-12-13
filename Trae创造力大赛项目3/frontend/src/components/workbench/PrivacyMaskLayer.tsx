@@ -37,7 +37,7 @@ export function PrivacyMaskLayer({ masks, enabled }: PrivacyMaskLayerProps) {
               transformOrigin: "left center",
             }}
             title={`已由隐私盾自动遮蔽（${mask.label}）`}
-            className="group absolute z-20 flex items-center justify-center gap-1 rounded-[4px] bg-slate-700/85 px-1 text-white shadow-sm backdrop-blur-[4px]"
+            className="group absolute z-20 flex items-center justify-center gap-1 rounded-[4px] bg-slate-700/95 px-1 text-white shadow-sm backdrop-blur-[6px]"
           >
             <Lock className="h-2.5 w-2.5 shrink-0 text-emerald-300" />
             <span className="truncate text-[9px] font-medium tracking-tight opacity-90">

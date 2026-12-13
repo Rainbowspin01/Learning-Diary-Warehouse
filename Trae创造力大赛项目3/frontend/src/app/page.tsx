@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { UploadCard } from "@/components/UploadCard";
 import { DISCLAIMER_TEXT } from "@/lib/demo-data";
-import { fetchCommunityTrapsApi } from "@/lib/api";
+import { fetchCommunityTrapsApi, toApiError } from "@/lib/api";
 import type { CommunityStats } from "@/lib/types";
 
 const VALUE_PILLARS = [
@@ -39,18 +39,37 @@ const VALUE_PILLARS = [
 export default function HomePage() {
   // 首页数字与公益避坑库看板同源：只展示接口返回的真实 stats
   const [stats, setStats] = useState<CommunityStats | null>(null);
+  const [waking, setWaking] = useState(false);
 
   useEffect(() => {
     let alive = true;
-    fetchCommunityTrapsApi({ page: 1, pageSize: 1 })
-      .then((result) => {
-        if (alive) setStats(result.stats);
-      })
-      .catch(() => {
-        // 接口不可用时保持兜底文案，绝不回落任何写死的演示数字
-      });
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+
+    const load = () => {
+      fetchCommunityTrapsApi({ page: 1, pageSize: 1 })
+        .then((result) => {
+          if (!alive) return;
+          setStats(result.stats);
+          setWaking(false);
+        })
+        .catch((error) => {
+          if (!alive) return;
+          // Render 冷启动/休眠唤醒：低调提示并自动重试，不打断浏览
+          if (toApiError(error).code === "SERVICE_WAKING" && attempts < 6) {
+            attempts += 1;
+            setWaking(true);
+            retryTimer = setTimeout(load, 8_000);
+          } else {
+            setWaking(false);
+          }
+        });
+    };
+
+    load();
     return () => {
       alive = false;
+      if (retryTimer) clearTimeout(retryTimer);
     };
   }, []);
 
@@ -82,6 +101,8 @@ export default function HomePage() {
                 <strong className="font-mono font-bold tabular-nums">{auditedLabel}</strong>{" "}
                 份合同完成排雷
               </span>
+            ) : waking ? (
+              <span>服务唤醒中，请稍候…</span>
             ) : (
               <span>公益普法 · 公益避坑库持续沉淀中</span>
             )}
