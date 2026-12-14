@@ -1,0 +1,106 @@
+# ECS 生产部署栈（Alibaba Cloud Linux 3 / 2C2G）
+# 形态：Nginx 独占 80 端口对外；db / backend / frontend 只在 compose 内网通信，不映射宿主机端口。
+# 使用：在 Trae3/ 目录下 docker compose -f docker-compose.prod.yml up -d
+name: contractlens
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: contractlens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-contractlens}
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?请先在 .env 中设置 POSTGRES_PASSWORD}"
+      POSTGRES_DB: ${POSTGRES_DB:-contractlens}
+    # 低内存实例：缓存下调、连接数收紧
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=20
+    volumes:
+      - contractlens_pgdata:/var/lib/postgresql/data
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-contractlens} -d ${POSTGRES_DB:-contractlens}"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: contractlens-backend
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # 容器内通过服务名访问数据库
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-contractlens}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-contractlens}
+      KNOWLEDGE_BASE_DIR: /app/knowledge_base
+      UPLOAD_DIR: /app/uploads
+      PORT: "8000"
+      # 2C2G 内存兜底：glibc 线程 arena 收敛 + onnxruntime 单线程
+      MALLOC_ARENA_MAX: "2"
+      OMP_NUM_THREADS: "1"
+      EMBEDDING_ENABLED: "false"
+    volumes:
+      # 种子数据只读挂载，改知识库后重启 backend 即生效
+      - ./knowledge_base:/app/knowledge_base:ro
+      - contractlens_uploads:/app/uploads
+    mem_limit: 1100m
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5)"
+      interval: 20s
+      timeout: 10s
+      retries: 6
+      start_period: 60s
+
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        # 同源部署：留空 → 浏览器请求相对路径 /api，由 Nginx 转发到 backend
+        NEXT_PUBLIC_API_BASE_URL: ""
+        NODE_OPTIONS: --max-old-space-size=1024
+    container_name: contractlens-frontend
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      HOSTNAME: 0.0.0.0
+    mem_limit: 512m
+    depends_on:
+      backend:
+        condition: service_started
+
+  nginx:
+    image: nginx:alpine
+    container_name: contractlens-nginx
+    restart: unless-stopped
+    ports:
+      # 唯一对公网开放的端口
+      - "80:80"
+    volumes:
+      - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+    mem_limit: 64m
+    depends_on:
+      frontend:
+        condition: service_started
+      backend:
+        condition: service_started
+
+volumes:
+  contractlens_pgdata:
+  contractlens_uploads:

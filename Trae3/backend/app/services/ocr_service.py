@@ -9,6 +9,8 @@
 from __future__ import annotations
 
 import asyncio
+import gc
+import inspect
 import io
 import logging
 import threading
@@ -24,6 +26,8 @@ logger = logging.getLogger("contractlens.ocr")
 
 SUPPORTED_IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".webp"}
 MAX_OCR_LINES = 600
+# 低配机器内存兜底：图片长边超过该值时等比缩小后再送入 OCR（归一化坐标不受影响）
+MAX_IMAGE_LONG_SIDE = 1600
 
 
 class OcrError(Exception):
@@ -41,6 +45,15 @@ class PageImage:
     width: int
     height: int
     png_bytes: bytes
+    # OCR 实际使用的像素尺寸：图片为省内存可能被等比缩小，归一化坐标按此换算回原图比例
+    ocr_width: int = 0
+    ocr_height: int = 0
+
+    def __post_init__(self) -> None:
+        if not self.ocr_width:
+            self.ocr_width = self.width
+        if not self.ocr_height:
+            self.ocr_height = self.height
 
 
 @dataclass
@@ -70,7 +83,11 @@ _engine_lock = threading.Lock()
 
 
 def _get_engine():
-    """懒加载 RapidOCR 引擎（模型初始化较重，只执行一次）。"""
+    """懒加载 RapidOCR 引擎（模型初始化较重，只执行一次）。
+
+    低配机器内存/CPU 兜底：关闭方向分类器（use_cls=False），onnxruntime 线程数限制为 1；
+    不同版本的 RapidOCR 构造函数参数不同，这里按实际签名传参，避免版本升级后启动失败。
+    """
     global _engine
     if _engine is not None:
         return _engine
@@ -79,8 +96,17 @@ def _get_engine():
             try:
                 from rapidocr_onnxruntime import RapidOCR
 
-                _engine = RapidOCR()
-                logger.info("RapidOCR 引擎初始化完成")
+                try:
+                    params = inspect.signature(RapidOCR.__init__).parameters
+                except (TypeError, ValueError):
+                    params = {}
+                kwargs: dict[str, object] = {}
+                if "use_cls" in params:
+                    kwargs["use_cls"] = False
+                if "intra_op_num_threads" in params:
+                    kwargs["intra_op_num_threads"] = 1
+                _engine = RapidOCR(**kwargs)
+                logger.info("RapidOCR 引擎初始化完成（参数：%s）", kwargs or "默认")
             except Exception as exc:  # 依赖缺失 / 模型文件异常
                 raise OcrError(
                     "OCR_UNAVAILABLE",
@@ -123,23 +149,52 @@ def _render_pdf(data: bytes) -> list[PageImage]:
 
 
 def _load_image(data: bytes) -> PageImage:
-    """图片统一转成 PNG 字节，保证前端画布与坐标比例一致。"""
+    """图片统一转成 PNG 字节，保证前端画布与坐标比例一致。
+
+    长边超过 MAX_IMAGE_LONG_SIDE 时等比缩小后再 OCR，降低峰值内存；
+    归一化坐标按缩小后的像素尺寸换算，比例与原始图片完全一致，前端高亮零偏移。
+    """
     try:
         image = Image.open(io.BytesIO(data))
         image.load()
     except Exception as exc:
         raise OcrError("IMAGE_INVALID", "图片无法解析，请上传 JPG / PNG / WebP 格式的文件。") from exc
 
+    image = image.convert("RGB")
+    original_width, original_height = image.size
+    ocr_image = image
+    long_side = max(original_width, original_height)
+    if long_side > MAX_IMAGE_LONG_SIDE:
+        ratio = MAX_IMAGE_LONG_SIDE / float(long_side)
+        ocr_image = image.resize(
+            (max(1, round(original_width * ratio)), max(1, round(original_height * ratio))),
+            Image.LANCZOS,
+        )
+
     buffer = io.BytesIO()
-    image.convert("RGB").save(buffer, format="PNG")
-    return PageImage(page=1, width=image.width, height=image.height, png_bytes=buffer.getvalue())
+    ocr_image.save(buffer, format="PNG")
+    return PageImage(
+        page=1,
+        width=original_width,
+        height=original_height,
+        png_bytes=buffer.getvalue(),
+        ocr_width=ocr_image.width,
+        ocr_height=ocr_image.height,
+    )
 
 
 def _run_ocr(png_bytes: bytes) -> list[tuple[list[float], str]]:
     """同步执行单页 OCR，返回原始像素坐标与文本（按阅读顺序排序）。"""
     engine = _get_engine()
     try:
-        result, _ = engine(png_bytes)
+        # 关闭方向分类器：合同扫描件基本正向，省一次模型推理与内存
+        result, _ = engine(png_bytes, use_cls=False)
+    except TypeError:
+        # 老版本 RapidOCR 不支持 use_cls 关键字，退回默认调用
+        try:
+            result, _ = engine(png_bytes)
+        except Exception as exc:
+            raise OcrError("OCR_FAILED", f"文字识别失败（{exc}），请换一张更清晰的图片重试。") from exc
     except Exception as exc:
         raise OcrError("OCR_FAILED", f"文字识别失败（{exc}），请换一张更清晰的图片重试。") from exc
 
@@ -195,10 +250,13 @@ async def recognize_pages(pages: list[PageImage]) -> list[OcrLine]:
                 OcrLine(
                     id=f"L{len(lines) + 1}",
                     page=page.page,
-                    bbox=_normalize(pixel_bbox, page.width, page.height),
+                    bbox=_normalize(pixel_bbox, page.ocr_width, page.ocr_height),
                     text=text,
                 )
             )
+        # 逐页释放 OCR 原始结果与中间数组，避免多页合同把内存顶到峰值
+        del boxes
+        gc.collect()
 
     if not lines:
         raise OcrError("OCR_EMPTY", "未能从合同中识别出任何文字，请上传更清晰的图片或 PDF。")
