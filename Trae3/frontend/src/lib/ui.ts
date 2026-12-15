@@ -1,4 +1,25 @@
-import type { AnalyzeStage, ContractType, RiskLevel } from "./types";
+import type { AnalyzeStage, ContractDocument, ContractType, RiskLevel } from "./types";
+
+/** 合同场景的中文名称（用于标题、报告与图片说明） */
+export const CONTRACT_TYPE_LABELS: Record<ContractType, string> = {
+  rent: "房屋租赁合同",
+  labor: "劳动合同 / 入职协议",
+  gig: "零工承揽协议",
+  consume: "预付消费合同",
+};
+
+/**
+ * 对外展示的友好标题。
+ * 上传合同的 title 由原始文件名生成（如《synthetic2》），
+ * 只要标题里没有中文就回落到场景化中文名，避免向前端暴露原始文件名。
+ */
+export function getFriendlyContractTitle(
+  contract: Pick<ContractDocument, "title" | "contract_type">
+): string {
+  const raw = contract.title?.trim() ?? "";
+  if (/[\u4e00-\u9fff]/.test(raw)) return raw;
+  return `《${CONTRACT_TYPE_LABELS[contract.contract_type] ?? "合同原件"}》`;
+}
 
 /**
  * 风险等级视觉令牌。
@@ -30,8 +51,7 @@ export interface RiskVisual {
   borderSelected: string;
 }
 
-export const RISK_VISUALS: Record<RiskLevel, RiskVisual> = {
-  high: {
+export const RISK_VISUALS: Record<RiskLevel, RiskVisual> = {  high: {
     color: "#DC2626",
     fill: "rgba(220, 38, 38, 0.14)",
     fillSelected: "rgba(220, 38, 38, 0.24)",
@@ -70,6 +90,13 @@ export const RISK_VISUALS: Record<RiskLevel, RiskVisual> = {
     borderBase: "border-borderline hover:border-risk-safe/50",
     borderSelected: "border-risk-safe ring-2 ring-risk-safe/20",
   },
+};
+
+/** 画布徽标轨道上的等级图标（与颜色共同完成「颜色 + 图标 + 文字」三重编码） */
+export const RISK_BADGE_ICONS: Record<RiskLevel, string> = {
+  high: "⛔",
+  medium: "⚠️",
+  safe: "✅",
 };
 
 /** 照妖镜四阶段进度文案（与 SSE stage 事件一一对应） */

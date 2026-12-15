@@ -24,14 +24,14 @@ export function CommunityStatsBanner({
     },
     {
       value: stats ? stats.total_traps_found.toLocaleString() : "—",
-      label: "沉淀霸王条款（条）",
+      label: "审查命中风险条款（条）",
     },
     {
       value: stats ? String(stats.cities_covered) : "—",
       label: "覆盖预警城市（座）",
     },
     {
-      value: stats ? `¥${stats.estimated_loss_saved_wan}万+` : "—",
+      value: stats ? `≈¥${stats.estimated_loss_saved_wan}万` : "—",
       label: "预估避免潜在损失",
     },
   ];
@@ -77,6 +77,18 @@ export function CommunityStatsBanner({
       {!stats && (
         <p className="mt-3 text-[11px] text-emerald-100/80">
           {loading ? "看板数据加载中…" : "看板数据暂不可用，请稍后刷新重试"}
+        </p>
+      )}
+
+      {stats && (
+        <p className="mt-3 text-[11px] leading-relaxed text-emerald-100/80">
+          估算口径：已审查合同真实命中的风险条款条数 × 1000 元/条 保守折算，非实际赔付金额。
+        </p>
+      )}
+
+      {stats && (
+        <p className="mt-1 text-[11px] leading-relaxed text-emerald-100/70">
+          口径说明：看板统计的是平台已审查合同（按条款条数计），下方列表展示的是社区贡献的脱敏样本卡片（按份数计），两者统计对象不同、数字不必相等。
         </p>
       )}
     </section>

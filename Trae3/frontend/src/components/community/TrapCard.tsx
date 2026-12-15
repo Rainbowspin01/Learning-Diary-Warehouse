@@ -1,7 +1,7 @@
 "use client";
 
 import React, { memo } from "react";
-import { BookOpen, Check, Copy, Flame, MapPin } from "lucide-react";
+import { BookOpen, Check, Copy, MapPin } from "lucide-react";
 import type { CommunityTrap } from "@/lib/types";
 import { CONTRACT_TYPE_LABELS } from "@/lib/demo-data";
 
@@ -27,10 +27,6 @@ export const TrapCard = memo(function TrapCard({
         <div className="flex items-center justify-between gap-2">
           <span className="inline-flex items-center rounded-full bg-risk-high-bg px-2.5 py-0.5 text-[11px] font-semibold text-risk-high">
             ⛔ {trap.risk_tag}
-          </span>
-          <span className="inline-flex items-center gap-1 font-mono text-[11px] font-semibold tabular-nums text-risk-medium">
-            <Flame className="h-3.5 w-3.5" />
-            已识破 {trap.hit_count} 次
           </span>
         </div>
 

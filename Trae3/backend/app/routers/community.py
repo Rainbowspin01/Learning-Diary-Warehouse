@@ -24,6 +24,10 @@ router = APIRouter()
 
 CONTRACT_TYPES = {"rent", "labor", "gig", "consume"}
 
+# 「预估避免潜在损失」的折算单价：每条真实审查命中的风险条款按 1000 元保守估算。
+# 该口径只依赖 contract_risks 的真实条数，与社区样本的浏览计数无关。
+AVG_LOSS_PER_RISK_YUAN = 1000
+
 
 def _to_item(trap: CommunityTrap) -> CommunityTrapItem:
     return CommunityTrapItem(
@@ -97,9 +101,6 @@ async def list_traps(
                 )
                 or 0
             )
-            hit_total = int(
-                await db.scalar(select(func.coalesce(func.sum(CommunityTrap.hit_count), 0))) or 0
-            )
     except Exception as exc:
         logger.error("公益避坑库查询失败：%s", exc)
         return api_error(503, "DB_UNAVAILABLE", "数据库暂时不可用，请稍后重试或使用演示模式。")
@@ -108,8 +109,10 @@ async def list_traps(
         total_contracts_audited=audited,
         total_traps_found=traps_found,
         cities_covered=cities,
-        # 保守估算：每条陷阱样本平均帮用户避免 1000 元损失（元 → 万元）
-        estimated_loss_saved_wan=round(hit_total * 1000 / 10000, 1),
+        # 估算口径：只取本平台真实审查出的风险条款条数（contract_risks），
+        # 按每条风险保守折算 1000 元潜在损失（元 → 万元）；
+        # 不再使用社区样本的浏览计数，避免与实际审查量脱节。
+        estimated_loss_saved_wan=round(traps_found * AVG_LOSS_PER_RISK_YUAN / 10000, 1),
     )
     return CommunityListResponse(
         stats=stats,

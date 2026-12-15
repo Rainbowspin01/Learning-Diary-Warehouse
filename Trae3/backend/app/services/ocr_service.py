@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import gc
-import inspect
 import io
 import logging
 import threading
@@ -96,16 +95,22 @@ def _get_engine():
             try:
                 from rapidocr_onnxruntime import RapidOCR
 
+                # rapidocr 1.4.x 通过 kwargs 覆盖 config.yaml 参数：关闭方向分类器，检测/识别线程数设为 1
+                kwargs: dict[str, object] = {
+                    "Global.use_cls": False,
+                    "Det.intra_op_num_threads": 1,
+                    "Cls.intra_op_num_threads": 1,
+                    "Rec.intra_op_num_threads": 1,
+                }
                 try:
-                    params = inspect.signature(RapidOCR.__init__).parameters
-                except (TypeError, ValueError):
-                    params = {}
-                kwargs: dict[str, object] = {}
-                if "use_cls" in params:
-                    kwargs["use_cls"] = False
-                if "intra_op_num_threads" in params:
-                    kwargs["intra_op_num_threads"] = 1
-                _engine = RapidOCR(**kwargs)
+                    _engine = RapidOCR(**kwargs)
+                except Exception:
+                    kwargs = {"Global.use_cls": False}
+                    try:
+                        _engine = RapidOCR(**kwargs)
+                    except Exception:
+                        kwargs = {}
+                        _engine = RapidOCR()
                 logger.info("RapidOCR 引擎初始化完成（参数：%s）", kwargs or "默认")
             except Exception as exc:  # 依赖缺失 / 模型文件异常
                 raise OcrError(

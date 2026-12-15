@@ -55,6 +55,8 @@ export default function CommunityPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
+  /** 首次响应是否已到达：未到达前计数一律显示占位，避免先出错误数字再跳变 */
+  const [hasLoaded, setHasLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [activeType, setActiveType] = useState<TypeFilter>("all");
   const [cityFilter, setCityFilter] = useState("all");
@@ -104,6 +106,7 @@ export default function CommunityPage() {
         if (seq === requestSeqRef.current) {
           setLoading(false);
           setLoadingMore(false);
+          setHasLoaded(true);
         }
       }
     },
@@ -146,8 +149,21 @@ export default function CommunityPage() {
         onQueryChange={setQuery}
       />
 
+      {/* 列表计数：与看板「审查命中风险条款」口径不同，这里明确是社区样本份数 */}
+      <div className="mt-6 flex flex-wrap items-end justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-bold text-ink-primary">社区脱敏避坑样本</h2>
+          <p className="mt-0.5 text-[11px] text-ink-muted">
+            一份合同可贡献多张卡片，故与上方看板的条款条数口径不同。
+          </p>
+        </div>
+        <span className="font-mono text-[11px] tabular-nums text-ink-muted">
+          {hasLoaded ? `社区样本共 ${total} 条` : "统计中…"}
+        </span>
+      </div>
+
       {/* 陷阱卡片网格：桌面 3 列 / 平板 2 列 / 手机 1 列 */}
-      <section className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
         {loading && traps.length === 0
           ? Array.from({ length: 6 }, (_, index) => <TrapCardSkeleton key={index} />)
           : traps.map((trap) => (
@@ -199,10 +215,10 @@ export default function CommunityPage() {
       )}
 
       {/* 分页：加载更多（追加） */}
-      {traps.length > 0 && (
+      {hasLoaded && traps.length > 0 && (
         <div className="mt-6 flex flex-col items-center gap-2">
           <span className="font-mono text-[11px] tabular-nums text-ink-muted">
-            已展示 {traps.length} / 共 {total} 条
+            社区样本：已展示 {traps.length} / 共 {total} 条
           </span>
           {hasMore ? (
             <button

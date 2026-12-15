@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { X, Printer, Copy, Check, FileDown } from "lucide-react";
 import { ContractDocument } from "@/lib/types";
 import { DISCLAIMER_TEXT } from "@/lib/demo-data";
-import { RISK_VISUALS } from "@/lib/ui";
+import { RISK_VISUALS, getFriendlyContractTitle } from "@/lib/ui";
 import { useCopyToClipboard } from "@/lib/hooks/use-copy-to-clipboard";
 
 interface ReportExporterProps {
@@ -21,10 +21,12 @@ export function ReportExporter({
 }: ReportExporterProps) {
   const { copiedId, copy } = useCopyToClipboard();
   const copied = copiedId === "report";
+  // 导出/预览一律使用友好标题，避免把上传文件名写进报告
+  const friendlyTitle = getFriendlyContractTitle(contract);
 
   const plainReport = [
     `【合同照妖镜 · 排雷体检报告】`,
-    `合同名称：${contract.title}`,
+    `合同名称：${friendlyTitle}`,
     `综合安全评分：${contract.safety_score} / 100`,
     `排雷结论：${contract.summary}`,
     ``,
@@ -90,7 +92,7 @@ export function ReportExporter({
                       CONTRACTLENS AUDIT REPORT
                     </span>
                     <h4 className="mt-1 text-lg font-bold text-ink-primary">
-                      {contract.title}
+                      {friendlyTitle}
                     </h4>
                     <p className="mt-1 text-xs text-ink-secondary">
                       生成时间：{contract.created_at}

@@ -37,6 +37,7 @@ import {
   readContractPreview,
   toApiError,
 } from "@/lib/api";
+import { CONTRACT_TYPE_LABELS } from "@/lib/ui";
 import { ContractCanvas } from "@/components/ContractCanvas";
 import { RiskPanel } from "@/components/RiskPanel";
 import { NegotiationDrawer } from "@/components/NegotiationDrawer";
@@ -46,15 +47,8 @@ import { ReportExporter } from "@/components/ReportExporter";
 const KNOWN_STAGES: AnalyzeStage[] = ["idle", "ocr", "privacy", "rag", "llm", "done"];
 
 /** 分析页标题：场景化友好标题，不向用户暴露合同 UUID / 上传文件名 */
-const REPORT_TITLE_BY_TYPE: Record<ContractDocument["contract_type"], string> = {
-  rent: "房屋租赁合同",
-  labor: "劳动合同 / 入职协议",
-  gig: "零工承揽协议",
-  consume: "预付消费合同",
-};
-
 function reportTitle(contract: ContractDocument): string {
-  return `${REPORT_TITLE_BY_TYPE[contract.contract_type] ?? "合同"} · 排雷报告`;
+  return `${CONTRACT_TYPE_LABELS[contract.contract_type] ?? "合同"} · 排雷报告`;
 }
 
 /** SSE 事件数据解析：非 JSON 或空数据一律返回 null，避免抛错中断监听 */
@@ -427,7 +421,7 @@ export default function AnalyzeWorkbenchPage() {
             <div className="flex items-center gap-2">
               <h1
                 className="truncate text-xs sm:text-sm font-bold text-ink-primary"
-                title={contract.title}
+                title={reportTitle(contract)}
               >
                 {reportTitle(contract)}
               </h1>

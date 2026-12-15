@@ -33,6 +33,10 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
+      args:
+        # 国内 ECS 走阿里云 PyPI / Debian 镜像，避免官方源超时
+        PIP_INDEX_URL: https://pypi.tuna.tsinghua.edu.cn/simple
+        DEBIAN_MIRROR: mirrors.aliyun.com
     container_name: contractlens-backend
     restart: unless-stopped
     env_file:
@@ -94,6 +98,8 @@ services:
       - "80:80"
     volumes:
       - ./deploy/nginx.conf:/etc/nginx/nginx.conf:ro
+      # ACME HTTP-01 校验目录（为后续启用 HTTPS 预留）
+      - ./deploy/certbot/www:/var/www/certbot:ro
     mem_limit: 64m
     depends_on:
       frontend:
